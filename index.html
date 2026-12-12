@@ -498,29 +498,67 @@ h1 { white-space: nowrap; }
   }
   function setTab(n) {
     tab = n; shown = PAGE;
-    try { history.replaceState(null, "", "#" + n); } catch (e) {}
     try { localStorage.setItem("tab", n); } catch (e) {}
     render(); window.scrollTo(0, 0);
   }
 
-  document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); });
+  // 뒤로 가기: 글 펼치기·사은 보기·탭 이동·알림 화면을 한 단계씩 기록해 두고, 뒤로 가면 그때 화면(조건·검색어·위치)으로
+  var last = null;  // 이 단계를 만든 동작. 바로 다시 접으면 뒤로 간 것과 같게
+  function opened(o) { var r = {}; Object.keys(o).forEach(function (k) { if (o[k]) r[k] = true; }); return r; }
+  function snap() {
+    return { sr: 1, last: last, tab: tab, q: q, shown: shown, F: JSON.parse(JSON.stringify(F)), open: opened(open),
+             gift: opened(giftOpen), alerts: !$("alerts").hidden, y: window.pageYOffset };
+  }
+  function here() { return "#" + ($("alerts").hidden ? tab : "alerts"); }
+  function save() { try { history.replaceState(snap(), "", here()); } catch (e) {} }
+  function step(id, fn) {
+    save(); fn(); last = id;
+    try { history.pushState(snap(), "", here()); } catch (e) {}
+  }
+  function undo(id, fn) {
+    if (last === id && history.state && history.state.sr) { last = null; history.back(); } else { fn(); last = null; }
+  }
+  function restore(s) {
+    clearTimeout(timer);
+    tab = s.tab; q = s.q; shown = s.shown; F = JSON.parse(JSON.stringify(s.F)); open = opened(s.open); giftOpen = opened(s.gift); last = s.last;
+    $("q").value = q; $("clear").hidden = !q;
+    try { localStorage.setItem("tab", tab); } catch (e) {}
+    showAlerts(s.alerts); render(); window.scrollTo(0, s.y);
+  }
+  try { history.scrollRestoration = "manual"; } catch (e) {}
+  window.addEventListener("popstate", function (e) {
+    if (e.state && e.state.sr) { restore(e.state); return; }
+    var n = location.hash.slice(1);  // 주소의 # 부분만 바뀐 경우
+    last = null;
+    if (n === "alerts") showAlerts(true);
+    else { showAlerts(false); if (["events", "gifts", "nike"].indexOf(n) >= 0) setTab(n); }
+  });
+  window.addEventListener("pagehide", save);  // 사용법 페이지에 갔다가 돌아올 때
+
+  document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest(".tab"); if (!b) return;
+    var n = b.dataset.tab;
+    if (n === tab) setTab(n); else step("tab", function () { setTab(n); }); });
   document.querySelector(".bar").addEventListener("click", function (e) {
     var b = e.target.closest(".fchip"); if (!b) return;
-    var f = F[tab];
+    var f = F[tab]; last = null;
     if (b.dataset.markall) { D.nike.forEach(function (it) { if (!READ[it.u]) READ[it.u] = Date.now(); }); saveRead(); render(); return; }
     if (b.dataset.k === "newonly") f.newonly = !f.newonly;
     else if (b.dataset.k === "show") f.show = f.show === b.dataset.v ? "" : b.dataset.v;  // 한 번 더 누르면 해제
     else f[b.dataset.k] = b.dataset.v;
     shown = PAGE; render();
   });
-  $("branch").addEventListener("change", function (e) { F[tab].branch = e.target.value; shown = PAGE; render(); });
+  $("branch").addEventListener("change", function (e) { last = null; F[tab].branch = e.target.value; shown = PAGE; render(); });
+  function toggle(o, id, kind) {
+    var flip = function () { o[id] = !o[id]; render(); };
+    if (o[id]) undo(kind + id, flip); else step(kind + id, flip);
+  }
   $("list").addEventListener("click", function (e) {
     var gb = e.target.closest("[data-gifts]");
-    if (gb) { giftOpen[gb.dataset.gifts] = !giftOpen[gb.dataset.gifts]; render(); return; }
+    if (gb) { toggle(giftOpen, gb.dataset.gifts, "g|"); return; }
     var gt = e.target.closest("[data-gotab]");
     if (gt) {  // 사은 탭으로 넘어가서 같은 백화점·지점의 사은을 전부 보여줌
       var it = D.events.filter(function (x) { return x.k === gt.dataset.gotab; })[0];
-      if (it) { q = ""; $("q").value = ""; $("clear").hidden = true; F.gifts.chain = it.chain; F.gifts.branch = it.w.length === 1 ? it.w[0].n : ""; F.gifts.newonly = false; setTab("gifts"); }
+      if (it) step("gotab", function () { q = ""; $("q").value = ""; $("clear").hidden = true; F.gifts.chain = it.chain; F.gifts.branch = it.w.length === 1 ? it.w[0].n : ""; F.gifts.newonly = false; setTab("gifts"); });
       return;
     }
     // 나이키 글은 펼치거나 '채널에서 보기'를 누르면 읽음으로
@@ -528,15 +566,15 @@ h1 { white-space: nowrap; }
     if (rl && rl.tagName === "A") { markRead(rl.dataset.read); setTimeout(render, 0); return; }
     var b = e.target.closest(".sum"); if (!b) return;
     if (b.dataset.read) markRead(b.dataset.read);
-    var id = b.dataset.id; open[id] = !open[id]; render();
+    toggle(open, b.dataset.id, "o|");
   });
-  $("more").addEventListener("click", function () { shown += PAGE; render(); });
+  $("more").addEventListener("click", function () { last = null; shown += PAGE; render(); });
   var timer;
   $("q").addEventListener("input", function (e) {
-    q = e.target.value; $("clear").hidden = !q; shown = PAGE;
+    last = null; q = e.target.value; $("clear").hidden = !q; shown = PAGE;
     clearTimeout(timer); timer = setTimeout(render, 120);
   });
-  $("clear").addEventListener("click", function () { q = ""; $("q").value = ""; this.hidden = true; render(); $("q").focus(); });
+  $("clear").addEventListener("click", function () { last = null; q = ""; $("q").value = ""; this.hidden = true; render(); $("q").focus(); });
 
   // 알림 받기 화면
   function renderTopics() {
@@ -553,11 +591,13 @@ h1 { white-space: nowrap; }
     $("alerts").hidden = !on; $("mainview").hidden = on;
     document.querySelector(".tabs").hidden = on; document.querySelector(".search").hidden = on;
     $("bell").setAttribute("aria-pressed", on); $("bell").textContent = on ? "목록으로" : "알림 받기";
-    try { history.replaceState(null, "", "#" + (on ? "alerts" : tab)); } catch (e) {}
     if (on) renderTopics();
     window.scrollTo(0, 0);
   }
-  $("bell").addEventListener("click", function () { showAlerts($("alerts").hidden); });
+  $("bell").addEventListener("click", function () {
+    if ($("alerts").hidden) step("bell", function () { showAlerts(true); });
+    else undo("bell", function () { showAlerts(false); save(); });
+  });
   $("topics").addEventListener("click", function (e) {
     var b = e.target.closest("[data-copy]"); if (!b) return;
     var txt = b.dataset.copy, done = function () { b.textContent = "복사됨"; setTimeout(function () { b.textContent = "이름 복사"; }, 1500); };
@@ -568,6 +608,9 @@ h1 { white-space: nowrap; }
     r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
   }
 
+  // 다른 페이지에서 뒤로 가기로 돌아온 경우에는 보던 화면 그대로
+  var nav = (window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
+  var back = nav.type === "back_forward" && history.state && history.state.sr ? history.state : null;
   var h = (location.hash || "").slice(1), saved = null;
   try { saved = localStorage.getItem("tab"); } catch (e) {}
   tab = ["events", "gifts", "nike"].indexOf(h) >= 0 ? h : (["events", "gifts", "nike"].indexOf(saved) >= 0 ? saved : "events");
@@ -586,7 +629,8 @@ h1 { white-space: nowrap; }
     D = d; $("updated").textContent = d.updated.slice(5).replace("-", "/") + " 갱신";
     initRead();
     render();
-    if (h === "alerts") showAlerts(true);
+    if (back) restore(back);
+    else if (h === "alerts") showAlerts(true);
   }).catch(function () {
     $("updated").textContent = "";
     $("list").innerHTML = '<div class="empty">내용을 불러오지 못했어요. 잠시 뒤 새로고침 해주세요.</div>';
