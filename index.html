@@ -538,8 +538,8 @@ h1 { white-space: nowrap; }
 
   document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest(".tab"); if (!b) return;
     var n = b.dataset.tab;
-    if (n === tab) setTab(n); else step("tab", function () {  // 탭을 누르면 검색어·조건 없이 새로 시작
-      clearTimeout(timer); q = ""; $("q").value = ""; $("clear").hidden = true; F = noFilter(); setTab(n); }); });
+    if (n === tab) setTab(n); else step("tab", function () {  // 탭을 누르면 검색어는 두고 조건(백화점·지점·종류)만 초기화
+      F = noFilter(); setTab(n); }); });
   document.querySelector(".bar").addEventListener("click", function (e) {
     var b = e.target.closest(".fchip"); if (!b) return;
     var f = F[tab]; last = null;
