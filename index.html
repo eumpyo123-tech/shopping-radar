@@ -234,9 +234,10 @@ h1 { white-space: nowrap; }
   var D = { nike: [], events: [] };
   var CHAINS = ["현대", "현대아울렛", "롯데", "롯데아울렛", "신세계", "신세계아울렛", "갤러리아", "AK", "스타필드"];
   var tab = "events", q = "", shown = 60, PAGE = 60, open = {};
-  var F = { events: { chain: "전체", kind: "전체", branch: "", newonly: false },
+  function noFilter() { return { events: { chain: "전체", kind: "전체", branch: "", newonly: false },
             gifts: { chain: "전체", branch: "", newonly: false },
-            nike: { region: "전체", show: "" } };  // show: "" 전체 / "new" 새 글만 / "missed" 놓친 글만
+            nike: { region: "전체", show: "" } }; }  // show: "" 전체 / "new" 새 글만 / "missed" 놓친 글만
+  var F = noFilter();
   // 나이키 채널 읽음 표시: 이 휴대폰(브라우저)에만 저장. 글 주소 → 읽은 시각
   var READ = null;
   try { READ = JSON.parse(localStorage.getItem("nikeRead") || "null"); } catch (e) {}
@@ -537,7 +538,8 @@ h1 { white-space: nowrap; }
 
   document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest(".tab"); if (!b) return;
     var n = b.dataset.tab;
-    if (n === tab) setTab(n); else step("tab", function () { setTab(n); }); });
+    if (n === tab) setTab(n); else step("tab", function () {  // 탭을 누르면 검색어·조건 없이 새로 시작
+      clearTimeout(timer); q = ""; $("q").value = ""; $("clear").hidden = true; F = noFilter(); setTab(n); }); });
   document.querySelector(".bar").addEventListener("click", function (e) {
     var b = e.target.closest(".fchip"); if (!b) return;
     var f = F[tab]; last = null;
