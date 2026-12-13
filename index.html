@@ -440,8 +440,9 @@ h1 { white-space: nowrap; }
       whenHTML(it) + '</button>';
     if (isOpen) {
       h += '<div class="more-info"><div class="links">' + it.w.map(function (x) {
-          return '<a class="go" target="_blank" rel="noopener" href="' + esc(link(x.u)) + '">' + esc(it.fit ? "신세계 앱 열기" : it.chain + " " + x.n) + '</a>'; }).slice(0, it.fit ? 1 : undefined).join("") + '</div>' +
-          (it.fit ? '<div class="sub">앱이 열리면 오른쪽 위 돋보기에서 <b>fit</b>을 검색하고, FIT 화면에서 브랜드를 찾으세요</div>' : '') +
+          return '<a class="go" target="_blank" rel="noopener" href="' + esc(link(x.u)) + '">' + esc(it.chain + " " + x.n) + '</a>'; }).join("") + '</div>' +
+          (it.fit ? '<div class="sub">누르면 <b>신세계백화점 앱</b>으로 연결돼요' +
+            (it.w.some(function (x) { return x.u === SSG_APP; }) ? '. 첫 화면이 나오면 오른쪽 위 돋보기에서 fit을 검색하세요' : '') + '</div>' : '') +
         (it.pb && it.pb.length ? '<div class="brands"><b>참여 브랜드 ' + it.pb.length + '</b>' + it.pb.map(hl).join(", ") + '</div>' : '') +
         (gift ? '' : '<button class="giftbtn" data-gifts="' + esc(it.k) + '" aria-expanded="' + !!giftOpen[it.k] + '">' +
           (giftOpen[it.k] ? '사은 접기' : '이 지점 사은 보기') + '</button>' + (giftOpen[it.k] ? relatedHTML(it) : '')) +
