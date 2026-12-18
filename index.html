@@ -121,6 +121,7 @@ main { padding-block: 0 48px; }
 .t { font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hitb { font-size: 12px; color: var(--muted); }
+.hitb.warn { color: var(--accent); font-weight: 600; }
 .rate { grid-row: 1 / span 3; align-self: center; font: 21px/1.05 var(--f-display); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rate.text { font: 600 13px/1.25 var(--f-body); }
 .hit { color: var(--accent); font-weight: 700; }
@@ -292,11 +293,31 @@ h1 { white-space: nowrap; }
     return words().filter(function (w) { var xn = norm(w);
       return xn && !isPlace(xn) && BRANDS.some(function (b) { return b.indexOf(xn) >= 0; }); });
   }
+  // 제목에 '스포츠'가 든 사은(참여 브랜드 목록 없음, it.sp)에 들어갈 수 있는 브랜드
+  var SPORT = ["나이키", "아디다스", "뉴발란스"];
+  function sportOf(xn) { return xn.length < 2 ? [] : SPORT.filter(function (s) { return norm(s).indexOf(xn) >= 0; }); }
+  function sportWords() {
+    var o = [];
+    words().forEach(function (w) { sportOf(norm(w)).forEach(function (s) { if (o.indexOf(s) < 0) o.push(s); }); });
+    return o;
+  }
+  // 지점 사은 증정 기준 (it.gr = {지점: {브랜드: 설명}}). want: 검색어로 좁힐 때
+  function grFor(it, want) {
+    var out = [];
+    Object.keys(it.gr || {}).forEach(function (n) {
+      Object.keys(it.gr[n]).forEach(function (b) {
+        var bn = norm(b);
+        if (!want || want.some(function (x) { var xn = norm(x); return xn.length >= 2 && (bn.indexOf(xn) >= 0 || xn.indexOf(bn) >= 0); }))
+          out.push(n + ": " + b + " " + it.gr[n][b]);
+      });
+    });
+    return out;
+  }
   function matchQ(it) {
     var h = hay(it);
     return words().every(function (w) { var xn = norm(w);
       // 전관 행사는 브랜드 검색어면 통과 (지점·종류 검색어는 그대로 걸러짐)
-      return h.indexOf(xn) >= 0 || (it.all && !isPlace(xn)); });
+      return h.indexOf(xn) >= 0 || (it.all && !isPlace(xn)) || (it.sp && sportOf(xn).length); });
   }
   function allHit(it) {
     var h = hay(it);
@@ -379,13 +400,17 @@ h1 { white-space: nowrap; }
     D.events.forEach(function (g) {
       if (g.kind !== "사은" || g.chain !== it.chain || !g.w.some(function (x) { return br.indexOf(x.n) >= 0; })) return;
       total++;
-      if (w.length && w.every(function (x) { return g.all || hay(g).indexOf(x) >= 0; })) nq++;
+      if (w.length && w.every(function (x) { return g.all || hay(g).indexOf(x) >= 0 || (g.sp && sportOf(x).length); })) nq++;
       var tn = norm(g.t), hit = [];
       (g.pb || []).forEach(function (b) { var y = norm(b);
         if (w.length ? w.some(function (x) { return y.indexOf(x) >= 0; }) : bn.indexOf(y) >= 0) hit.push(b); });
       brands.forEach(function (b) { if (tn.indexOf(norm(b)) >= 0 && hit.indexOf(b) < 0) hit.push(b); });
-      if (hit.length) out.push({ g: g, why: "참여 브랜드: " + hit.join(", ") });
-      else if (g.all) out.push({ g: g, why: "전관 행사 (일부 브랜드 제외될 수 있음)" });
+      var sp = g.sp ? brands.filter(function (b) { return sportOf(norm(b)).length; }) : [];
+      var gn = grFor(g, brands), why = null;
+      if (hit.length) why = "참여 브랜드: " + hit.join(", ");
+      else if (g.all) why = "전관 행사 (일부 브랜드 제외될 수 있음)";
+      else if (sp.length) why = "스포츠 사은 · " + sp.join(", ") + " 포함될 수 있음";
+      if (why) out.push({ g: g, why: why + (gn.length ? " · 증정 기준: " + gn.join(" / ") : "") });
     });
     out.sort(function (a, b) { return (a.g.all ? 1 : 0) - (b.g.all ? 1 : 0); });
     return { list: out, brands: brands, total: total, br: br, bw: bw, nq: nq };
@@ -437,6 +462,9 @@ h1 { white-space: nowrap; }
       (hits.length ? '<div class="hitb">참여 브랜드: ' + hits.map(hl).join(", ") + '</div>' : '') +
       (it.all ? '<div class="hitb">' + (allHit(it).length ? allHit(it).map(function (w) { return '<span class="hit">' + esc(w) + '</span>'; }).join(", ") + ' 포함 · ' : '') +
         '전관 행사 (대부분 브랜드 참여, 일부 제외될 수 있음)</div>' : '') +
+      (it.sp && sportWords().length ? '<div class="hitb">스포츠 사은 · ' + sportWords().map(function (s) { return '<span class="hit">' + esc(s) + '</span>'; }).join(", ") +
+        ' 포함될 수 있어요 (참여 브랜드 목록 없음)</div>' : '') +
+      (words().length && grFor(it, words()).length ? '<div class="hitb warn">증정 기준: ' + grFor(it, words()).map(esc).join(" / ") + '</div>' : '') +
       whenHTML(it) + '</button>';
     if (isOpen) {
       h += '<div class="more-info"><div class="links">' + it.w.map(function (x) {
@@ -444,6 +472,7 @@ h1 { white-space: nowrap; }
           (it.fit ? '<div class="sub">누르면 <b>신세계백화점 앱</b>으로 연결돼요' +
             (it.w.some(function (x) { return x.u === SSG_APP; }) ? '. 첫 화면이 나오면 오른쪽 위 돋보기에서 fit을 검색하세요' : '') + '</div>' : '') +
         (it.pb && it.pb.length ? '<div class="brands"><b>참여 브랜드 ' + it.pb.length + '</b>' + it.pb.map(hl).join(", ") + '</div>' : '') +
+        (it.gr ? '<div class="brands"><b>지점 사은 증정 기준</b>' + grFor(it).map(hl).join(" / ") + ' (결제 전 매장에 확인하세요)</div>' : '') +
         (gift ? '' : '<button class="giftbtn" data-gifts="' + esc(it.k) + '" aria-expanded="' + !!giftOpen[it.k] + '">' +
           (giftOpen[it.k] ? '사은 접기' : '이 지점 사은 보기') + '</button>' + (giftOpen[it.k] ? relatedHTML(it) : '')) +
         '</div>';
