@@ -660,7 +660,7 @@ h1 { white-space: nowrap; cursor: pointer; }
         '<a class="go" target="_blank" rel="noopener" href="' + esc(t.server + "/" + t.topic) + '">웹에서 보기</a></div></div>';
     }).join("") || '<div class="empty">알림 정보를 불러오는 중이에요.</div>';
   }
-  // 지금 보일 화면: 알림 받기 / 혜택 순위 / 목록 (순위 탭에선 위 검색창 대신 순위 화면의 브랜드 입력칸을 씀)
+  // 지금 보일 화면
   function views() {
     var al = !$("alerts").hidden;
     $("mainview").hidden = al || tab === "rank"; 
