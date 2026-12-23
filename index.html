@@ -501,6 +501,19 @@ h1 { white-space: nowrap; }
     while ((m = PCT.exec(s))) { [m[1], m[2]].forEach(function (x) { if (x) v = Math.max(v || 0, parseFloat(x)); }); }
     return v;
   }
+  // 금액형 사은(예: "20/40/60/100만원 이상 구매시 1/2/3/5만R")을 %로: 가장 높은 구간 기준 (5만/100만 = 5%)
+  function amtNums(s, unit) { return s.split("/").map(function (x) { return parseFloat(x) * (unit === "천" ? 0.1 : 1); }).filter(function (x) { return x > 0; }); }
+  function giftPct(s) {
+    var m = /([\d.]+(?:\s*\/\s*[\d.]+)*)\s*만\s*원?\s*(?:이상|↑)/.exec(s);
+    if (!m) return null;
+    var spend = amtNums(m[1].replace(/\s/g, ""), "만"), rest = s.slice(m.index + m[0].length);
+    var r = /([\d.]+(?:\s*\/\s*[\d.]+)*)\s*(만|천)/.exec(rest);
+    if (!r || !spend.length) return null;
+    var got = amtNums(r[1].replace(/\s/g, ""), r[2]);
+    if (!got.length) return null;
+    var p = Math.max.apply(null, got) / Math.max.apply(null, spend) * 100;
+    return p >= 0.3 && p <= 30 ? Math.round(p * 10) / 10 : null;
+  }
   // 제목에서 브랜드 찾기: 'own' = 그 브랜드 행사, 'line' = 붙은 다른 라인(나이키골프·나이키키즈 등)만 있음
   function titleHit(t, bn) {
     var re = new RegExp(bn.split("").map(function (c) { return c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("\\s*"), "gi"), m, line = null;
@@ -528,13 +541,14 @@ h1 { white-space: nowrap; }
         else if (e.sp && k === "gift" && sp.length) why = { k: "maybe" };
       }
       if (!why) return;
-      var p = maxPct(e.t + " " + (e.rate || ""));
+      var p = maxPct(e.t + " " + (e.rate || "")), pa = false;
+      if (p == null && k === "gift") { p = giftPct(e.t + " " + (e.rate || "")); pa = p != null; }
       e.w.forEach(function (x) {
         var note = "";
         Object.keys((e.gr || {})[x.n] || {}).forEach(function (b) { var y = norm(b); if (y.indexOf(bn) >= 0 || bn.indexOf(y) >= 0) note = b + " " + e.gr[x.n][b]; });
         var key = e.chain + "|" + x.n;
         if (RANK_SKIP.indexOf(key) >= 0) return;
-        (out[key] = out[key] || []).push({ e: e, k: k, why: why, p: p, note: note, u: x.u });
+        (out[key] = out[key] || []).push({ e: e, k: k, why: why, p: p, pa: pa, note: note, u: x.u });
       });
     });
     return out;
@@ -588,6 +602,7 @@ h1 { white-space: nowrap; }
           return (a.k === b.k ? 0 : a.k === "sale" ? -1 : 1) || (scored(b) ? 1 : 0) - (scored(a) ? 1 : 0) || (b.p || 0) - (a.p || 0); }).map(function (x) {
           var w = x.why.k === "join" ? (x.k === "gift" ? "합산 사은 (" + bname + " 참여)" : bname + " 참여 행사 · 할인율은 전체 기준이라 순위에 안 넣음")
             : x.why.k === "line" ? x.why.n + " 행사 · 순위에 안 넣음" : x.why.k === "maybe" ? "스포츠 사은 · " + bname + " 포함될 수 있음" : "";
+          if (x.pa) w = (w ? w + " · " : "") + "금액형 사은 · 가장 높은 구간 기준 약 " + x.p + "%";
           if (x.note) w = (w ? w + " · " : "") + "증정 기준: " + x.note;
           var e = x.e;
           return '<a class="rev" target="_blank" rel="noopener" href="' + esc(link(x.u)) + '"><span class="tg ' + x.k + '">' + (x.k === "sale" ? "세일" : "사은") + '</span>' +
