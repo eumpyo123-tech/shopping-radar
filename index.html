@@ -492,7 +492,7 @@ h1 { white-space: nowrap; }
 
   // ── 혜택 순위 탭: 입력한 브랜드의 세일·사은을 지점별로 모아 최대 %로 순위 ──
   var R = { b: "나이키", m: "both", open: {}, shown: 30 };
-  try { var rs = JSON.parse(localStorage.getItem("rank") || "null"); if (rs) { R.b = rs.b != null ? rs.b : R.b; R.m = rs.m || R.m; } } catch (e) {}
+  try { var rs = JSON.parse(localStorage.getItem("rank") || "null"); if (rs) { R.m = rs.m || R.m; } } catch (e) {}  // 브랜드는 새로고침하면 기본(나이키)으로
   function saveRank() { try { localStorage.setItem("rank", JSON.stringify({ b: R.b, m: R.m })); } catch (e) {} }
   var ALIAS = { NIKE: "나이키", ADIDAS: "아디다스", NEWBALANCE: "뉴발란스", 뉴발: "뉴발란스", NB: "뉴발란스", NORTHFACE: "노스페이스", THENORTHFACE: "노스페이스" };
   var PCT = /(\d+(?:\.\d+)?)(?:\s*[~∼-]\s*(\d+(?:\.\d+)?))?\s*%/g;
