@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쇼핑 레이더</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="color-scheme" content="light dark"><!-- 삼성 인터넷 등이 강제로 색을 뒤집지 않게: 이 사이트는 어두운 화면을 직접 지원 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 레이아웃: 상단 고정 바(제목·검색·탭) + 필터 줄 + 한 줄씩 훑는 목록. 줄을 누르면 지점 링크·참여 브랜드가 펼쳐짐 */
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --fg: #16191e;
+  --muted: #646c78;
+  --faint: #9aa1ab;
+  --line: #e3e6ea;
+  --accent: #e2560b;
+  --accent-soft: #fff1e7;
+  --chip: #eef0f3;
+  --new: #0d7a48; --cpn: #6b3fd1; --cpn-soft: #f1ebff;
+  --hyundai: #1d6b55; --lotte: #c4122f; --shinsegae: #8a6a2f; --starfield: #5a3fb0;
+  --galleria: #a07a2c; --ak: #1f5fbf;
+  --kakao-bg: #fee500; --kakao-fg: #191600; --naver-bg: #03c75a; --naver-fg: #002a12;
+  --f-display: "Black Han Sans", "IBM Plex Sans KR", sans-serif;
+  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111317; --surface: #191c21; --fg: #eceef1; --muted: #a0a7b2; --faint: #6c737e; --line: #2a2f37;
+  --accent: #ff8a3d; --accent-soft: #33231a; --chip: #252930; --new: #4cc38a; --cpn: #b49bff; --cpn-soft: #261f3a;
+  --hyundai: #4fb393; --lotte: #ff5a6e; --shinsegae: #d9b25f; --starfield: #a68cff;
+  --galleria: #d8b26a; --ak: #6fa2ff;
+  --kakao-bg: #e8d000; --kakao-fg: #191600; --naver-bg: #05b553; --naver-fg: #00200d;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #111317; --surface: #191c21; --fg: #eceef1; --muted: #a0a7b2; --faint: #6c737e; --line: #2a2f37;
+  --accent: #ff8a3d; --accent-soft: #33231a; --chip: #252930; --new: #4cc38a; --cpn: #b49bff; --cpn-soft: #261f3a;
+  --hyundai: #4fb393; --lotte: #ff5a6e; --shinsegae: #d9b25f; --starfield: #a68cff;
+  --galleria: #d8b26a; --ak: #6fa2ff;
+  --kakao-bg: #e8d000; --kakao-fg: #191600; --naver-bg: #05b553; --naver-fg: #00200d;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--f-body); -webkit-text-size-adjust: 100%; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+[hidden] { display: none !important; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wrap { max-width: 760px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.head { display: flex; flex-direction: column; gap: 10px; padding-block: 12px 0; }
+.title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h1 { margin: 0; font: 24px/1 var(--f-display); letter-spacing: .5px; }
+h1 span { color: var(--accent); }
+.updated { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.search { position: relative; }
+.search input { width: 100%; padding: 10px 38px 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 16px; }
+.search input:focus { outline: none; border-color: var(--accent); }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; width: 30px; height: 30px; border-radius: 50%; color: var(--muted); cursor: pointer; font-size: 18px; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tab { border: 0; background: none; padding: 9px 4px 10px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; }
+.tab .n { font-weight: 500; font-variant-numeric: tabular-nums; margin-left: 3px; font-size: 12px; }
+.tab[aria-selected="true"] { color: var(--accent); background: var(--accent-soft); border-bottom-color: var(--accent); font-weight: 700; }
+
+.bar { display: flex; flex-direction: column; gap: 8px; padding-block: 12px 10px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.fchip { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+/* 고른 버튼: 주황(백화점은 그 백화점 색, '전체'는 진한 색)으로 채우고 ✓ */
+.fchip[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 700; }
+.fchip[aria-pressed="true"]::before { content: "✓ "; }
+.fchip.all[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.fchip { --c: var(--accent); }
+.fchip[data-k="chain"][aria-pressed="true"] { background: var(--c); border-color: var(--c); }
+.fchip[data-v="현대"], .fchip[data-v="현대아울렛"] { --c: var(--hyundai); }
+.fchip[data-v="롯데"], .fchip[data-v="롯데아울렛"] { --c: var(--lotte); }
+.fchip[data-v="신세계"], .fchip[data-v="신세계아울렛"] { --c: var(--shinsegae); }
+.fchip[data-v="갤러리아"] { --c: var(--galleria); } .fchip[data-v="AK"] { --c: var(--ak); } .fchip[data-v="스타필드"] { --c: var(--starfield); }
+.fchip.newonly[aria-pressed="true"] { background: var(--new); border-color: var(--new); color: var(--surface); }
+.fchip.all.all[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.row2 select.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.count b { color: var(--accent); font-weight: 700; }
+.row2 { display: flex; gap: 8px; align-items: center; }
+.row2 select { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 14px; }
+.count { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
+
+main { padding-block: 0 48px; }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.item { border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.sum { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px 14px; cursor: pointer; width: 100%; text-align: left; border: 0; background: none; }
+.sum.gift { grid-template-columns: 64px 1fr auto; }
+.sum > :not(.side):not(.rate) { grid-column: 1; min-width: 0; }
+.sum.gift > :not(.side):not(.rate) { grid-column: 2; }
+.side { grid-column: -2; grid-row: 1 / span 3; }
+.sum:hover { background: var(--bg); }
+.where { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); min-width: 0; }
+.where .b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.dot.현대 { background: var(--hyundai); } .dot.롯데 { background: var(--lotte); } .dot.신세계 { background: var(--shinsegae); } .dot.스타필드 { background: var(--starfield); }
+.dot.갤러리아 { background: var(--galleria); } .dot.AK { background: var(--ak); }
+.dot.현대아울렛 { background: var(--hyundai); box-shadow: inset 0 0 0 2px var(--surface), 0 0 0 1px var(--hyundai); }
+.dot.롯데아울렛 { background: var(--lotte); box-shadow: inset 0 0 0 2px var(--surface), 0 0 0 1px var(--lotte); }
+.dot.신세계아울렛 { background: var(--shinsegae); box-shadow: inset 0 0 0 2px var(--surface), 0 0 0 1px var(--shinsegae); }
+.chain { font-weight: 600; color: var(--fg); }
+.side { grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 5px; background: var(--chip); color: var(--muted); white-space: nowrap; }
+.tag.src { flex-shrink: 0; background: var(--kakao-bg); color: var(--kakao-fg); }
+.tag.src.naver { background: var(--naver-bg); color: var(--naver-fg); }
+.tag.팝업 { background: var(--accent-soft); color: var(--accent); }
+.tag.new { background: none; color: var(--new); padding: 0; }
+.t { font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hitb { font-size: 12px; color: var(--muted); }
+.hitb.warn { color: var(--accent); font-weight: 600; }
+.rate { grid-row: 1 / span 3; align-self: center; font: 21px/1.05 var(--f-display); color: var(--accent); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rate.text { font: 600 13px/1.25 var(--f-body); }
+.hit { color: var(--accent); font-weight: 700; }
+/* 나이키 채널 상태: 새 글 / 놓친 글 / 읽음 */
+.tag.st.new { background: var(--accent-soft); color: var(--accent); }
+.tag.st.missed { background: none; border: 1px solid var(--muted); color: var(--muted); }
+.tag.st.read { background: none; color: var(--muted); opacity: .7; font-weight: 500; padding: 0; }
+.sum.st-new .t { font-weight: 700; }
+.sum.st-missed .t { font-weight: 600; }
+.sum.st-read .t { font-weight: 500; color: var(--muted); }
+.fchip.st-new[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.fchip.st-missed[aria-pressed="true"] { background: var(--starfield); border-color: var(--starfield); color: var(--surface); }
+.fchip.markall { color: var(--muted); }
+.when { font-size: 11px; color: var(--muted); opacity: .8; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+.more-info { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.sum.gift + .more-info { padding-left: 88px; }
+.body { margin: 0; font-size: 14px; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+.links { display: flex; flex-wrap: wrap; gap: 6px; }
+.go { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); }
+.go::after { content: "›"; color: var(--muted); }
+.brands { font-size: 13px; color: var(--muted); line-height: 1.7; }
+.brands b { font-weight: 600; color: var(--fg); margin-right: 4px; }
+.giftbtn { align-self: flex-start; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.rel { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.rel h4 { margin: 0; font-size: 13px; font-weight: 700; }
+.rel .none { font-size: 13px; color: var(--muted); }
+.rg { display: grid; grid-template-columns: 64px 1fr; gap: 2px 10px; text-decoration: none; color: inherit; }
+.rg .rate { grid-row: 1 / span 3; font-size: 17px; }
+.rg .t { font-size: 14px; font-weight: 600; }
+.rg + .rg { border-top: 1px solid var(--line); padding-top: 10px; }
+
+.tr { display: flex; align-items: center; gap: 10px; }
+.bell { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.help { font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.bell[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.alerts { padding-block: 16px 48px; display: flex; flex-direction: column; gap: 12px; }
+.alerts h2 { margin: 0; font: 22px/1.2 var(--f-display); }
+.lead { margin: 0; color: var(--muted); }
+.lead b { color: var(--fg); }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.steps .go { margin: 2px 4px 0 0; }
+.topic { padding: 14px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); }
+.topic:first-child { border-top: 0; }
+.topic h3 { margin: 0; font-size: 16px; }
+.topic p { margin: 0; font-size: 13px; color: var(--muted); }
+.topic code { font-size: 13px; background: var(--chip); padding: 2px 8px; border-radius: 6px; align-self: flex-start; overflow-wrap: anywhere; }
+.topic .links button.go { cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+.note { margin: 0; font-size: 13px; color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 48px 16px; }
+.more { margin: 14px auto 0; display: block; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 22px; cursor: pointer; font-weight: 600; }
+h1 { white-space: nowrap; cursor: pointer; }
+@media (max-width: 420px) {
+  h1 { font-size: 21px; }
+  .tr { gap: 8px; }
+  .updated { font-size: 11px; }
+  .bell { padding: 4px 10px; }
+}
+@media (max-width: 420px) { .sum.gift { grid-template-columns: 56px 1fr auto; } .sum.gift + .more-info { padding-left: 14px; } }
+/* 혜택 순위 탭: 브랜드를 입력하면 지점별 세일·사은 최대 %로 순위 */
+
+.tabs.four { grid-template-columns: repeat(4, 1fr); }
+.tabs.four .tab { font-size: 13.5px; letter-spacing: -.3px; padding-inline: 2px; }
+@media (max-width: 380px) { .tabs.four .tab { font-size: 12.5px; } .tabs.four .tab .n { display: none; } }
+.rank { padding-block: 12px 48px; display: flex; flex-direction: column; gap: 10px; }
+.rank .bq { position: relative; }
+.rank .bq input { width: 100%; padding: 10px 38px 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 16px; }
+.rank .bq input:focus { outline: none; border-color: var(--accent); }
+.rank .bq input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--chip); border-radius: 12px; padding: 4px; }
+.seg button { border: 0; background: none; padding: 8px 4px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.rule { margin: 0 2px; font-size: 12px; color: var(--muted); }
+.rlist { display: flex; flex-direction: column; gap: 8px; }
+.rrow { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.rh { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 11px 12px; cursor: pointer; width: 100%; border: 0; background: none; text-align: left; }
+.rh:hover { background: var(--bg); }
+.rk { font: 21px/1 var(--f-display); color: var(--faint); text-align: center; }
+.rrow.top .rk { color: var(--accent); }
+.rname { min-width: 0; }
+.rname .br { font-weight: 700; font-size: 15.5px; }
+.rname .cnt { font-size: 12px; color: var(--muted); }
+.big { display: flex; gap: 5px; }
+.pill { text-align: center; min-width: 52px; border-radius: 10px; padding: 4px 6px; background: var(--chip); }
+.pill b { display: block; font: 18px/1.1 var(--f-display); }
+.pill span { font-size: 11px; color: var(--muted); }
+.pill.on { background: var(--accent-soft); }
+.pill.on b { color: var(--accent); }
+.pill.none b { color: var(--faint); font-size: 14px; }
+.revs { border-top: 1px solid var(--line); padding: 2px 12px 8px; }
+.rev { display: flex; gap: 8px; padding: 9px 2px; border-bottom: 1px dashed var(--line); font-size: 14px; text-decoration: none; color: inherit; }
+.rev:last-child { border-bottom: 0; }
+.rev:hover { background: var(--bg); }
+.rev .tg { flex: none; font-size: 11px; font-weight: 700; border-radius: 5px; padding: 2px 6px; height: fit-content; margin-top: 2px; }
+.rev .tg.sale { background: var(--accent-soft); color: var(--accent); }
+.rev .tg.gift { background: var(--chip); color: var(--new); }
+.rev .rt { min-width: 0; flex: 1; }
+.rev .rt b { font-weight: 600; }
+.rev .w { font-size: 12px; color: var(--accent); font-weight: 600; }
+.rev::after { content: "›"; color: var(--faint); align-self: center; }
+.rev .tg.cpn { background: var(--cpn); color: var(--surface); }
+.rev .tg.gp { background: var(--cpn-soft); color: var(--cpn); }
+.rbox { background: var(--surface); border: 1px solid var(--cpn); border-radius: 14px; overflow: hidden; }
+.rbox .bh { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: var(--cpn-soft); color: var(--cpn); padding: 10px 12px; cursor: pointer; text-align: left; font-weight: 700; font-size: 14px; }
+.rbox .bh small { font-weight: 500; font-size: 12px; margin-left: auto; }
+.rbox .rev .w { color: var(--cpn); }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap head">
+    <div class="title-row">
+      <h1 id="logo">쇼핑 <span>레이더</span></h1>
+      <div class="tr">
+        <span class="updated" id="updated">불러오는 중…</span>
+        <a class="help" href="guide.html">사용법</a>
+        <button class="bell" id="bell" aria-pressed="false">알림 받기</button>
+      </div>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="브랜드·지점·행사 검색 (예: 나이키, 잠실)" autocomplete="off" enterkeyhint="search">
+      <button class="clear" id="clear" aria-label="검색어 지우기" hidden>×</button>
+    </div>
+    <nav class="tabs four" role="tablist">
+      <button class="tab" role="tab" data-tab="events" id="tab-events">백화점 행사<span class="n"></span></button>
+      <button class="tab" role="tab" data-tab="gifts" id="tab-gifts">사은<span class="n"></span></button>
+      <button class="tab" role="tab" data-tab="nike" id="tab-nike">나이키 채널<span class="n"></span></button>
+      <button class="tab" role="tab" data-tab="rank" id="tab-rank">혜택 순위</button>
+    </nav>
+  </div>
+</header>
+<section class="wrap alerts" id="alerts" hidden>
+  <h2>알림 받기</h2>
+  <p class="lead">무료 앱 <b>ntfy</b>에서 받고 싶은 알림만 구독하세요. <b>구독하면 켜지고, 구독을 취소하면 꺼져요.</b> 가입은 필요 없어요.</p>
+  <ol class="steps">
+    <li>ntfy 앱 설치:
+      <a class="go" target="_blank" rel="noopener" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">안드로이드</a>
+      <a class="go" target="_blank" rel="noopener" href="https://apps.apple.com/app/ntfy/id1625396347">아이폰</a></li>
+    <li>아래에서 원하는 알림의 <b>앱에서 구독</b>을 누르세요. 앱이 안 열리면 <b>이름 복사</b> → ntfy 앱의 <b>+</b> → 붙여넣기 → Subscribe.</li>
+    <li>알림을 끄려면 ntfy 앱에서 그 항목을 길게 눌러 <b>구독 취소</b>(Unsubscribe). 잠깐 조용히 하려면 항목 안의 종 모양으로 <b>음소거</b>.</li>
+  </ol>
+  <div class="list" id="topics"></div>
+  <p class="note">알림을 누르면 해당 글이나 이 사이트로 바로 이동해요. 음소거·구독 취소 등 자세한 방법은 <a href="guide.html#onoff">사용법</a>을 보세요.</p>
+</section>
+<main class="wrap" id="mainview">
+  <div class="bar">
+    <div class="chips" id="chips1"></div>
+    <div class="chips" id="chips2"></div>
+    <div class="row2">
+      <select id="branch" aria-label="지점"></select>
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+  <div class="list" id="list"></div>
+  <button class="more" id="more" hidden>더 보기</button>
+</main>
+
+<section class="wrap rank" id="rankview" hidden>
+  <div class="chips" id="rchips"></div>
+  <div class="seg" id="rseg">
+    <button data-m="both">세일+사은</button><button data-m="sale">세일</button><button data-m="gift">사은</button>
+  </div>
+  <p class="rule" id="rrule"></p>
+  <div class="rbox" id="rbox" hidden></div>
+  <div class="rlist" id="rlist"></div>
+  <button class="more" id="rmore" hidden>더 보기</button>
+  <p class="note">· 할인율은 행사 제목에 적힌 숫자예요 ("40~20%"는 최대 40%). %가 없는 세일과 여러 브랜드가 같이 하는 세일(예: ABC마트 최대 70%)은 건수에만 들어가요.<br>
+  · %로 바꿀 수 없는 사은품(파우치·양말 증정 등)과 신세계 FIT 금액할인권은 순위 대신 위쪽 <b>할인권·사은품</b> 칸에 모아요. 할인권은 신백멤버스 전용이고 최소 결제금액은 앱에서 다운받아야 보여요.<br>
+  · "합산" 사은은 여러 브랜드 구매액을 합쳐 받는 사은이에요. "포함될 수 있음"·증정 제외 사은과 다른 라인(예: 나이키골프·나이키키즈)은 순위 점수에 넣지 않아요.<br>
+  · 참여 브랜드 목록은 롯데·AK 행사만 확인돼요. 세일은 일부 품목만 해당될 수 있으니 결제 전 매장에 확인하세요.</p>
+</section>
+
+<script>
+(function () {
+  var D = { nike: [], events: [] };
+  var TABS = ["events", "gifts", "nike", "rank"];
+  var CHAINS = ["현대", "현대아울렛", "롯데", "롯데아울렛", "신세계", "신세계아울렛", "갤러리아", "AK", "스타필드"];
+  var tab = "events", q = "", shown = 60, PAGE = 60, open = {};
+  function noFilter() { return { events: { chain: "전체", kind: "전체", branch: "", newonly: false },
+            gifts: { chain: "전체", branch: "", newonly: false },
+            nike: { region: "전체", show: "" } }; }  // show: "" 전체 / "new" 새 글만 / "missed" 놓친 글만
+  var F = noFilter();
+  // 나이키 채널 읽음 표시: 이 휴대폰(브라우저)에만 저장. 글 주소 → 읽은 시각
+  var READ = null;
+  try { READ = JSON.parse(localStorage.getItem("nikeRead") || "null"); } catch (e) {}
+  function saveRead() { try { localStorage.setItem("nikeRead", JSON.stringify(READ)); } catch (e) {} }
+  function isRead(it) { return !!(READ && READ[it.u]); }
+  function markRead(u) { if (READ && u && !READ[u]) { READ[u] = Date.now(); saveRead(); } }
+  function initRead() {
+    READ = READ || {};
+    var keep = {};  // 지금 목록에 있는 글만 남김 (기록이 계속 쌓이지 않게)
+    D.nike.forEach(function (it) { if (READ[it.u]) keep[it.u] = READ[it.u]; });
+    READ = keep; saveRead();
+  }
+  // 새 글: 24시간 안 + 안 읽음 / 놓친 글: 24시간 지남 + 안 읽음 / 읽음: 펼쳤거나 채널에서 봄
+  function state(it) { return isRead(it) ? "read" : Date.now() - it.ts < DAY ? "new" : "missed"; }
+  var STATE_LABEL = { "new": "새 글", missed: "놓친 글", read: "읽음" };
+  function countState(s) { return D.nike.filter(function (it) { return state(it) === s; }).length; }
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var norm = function (s) { return String(s || "").toUpperCase().replace(/[\s_·.\-\/]/g, ""); };
+  var words = function () { return q.trim().split(/\s+/).filter(Boolean); };
+  var DAY = 864e5;
+
+  function hl(s) {
+    s = esc(s); var w = words(); if (!w.length) return s;
+    var re = new RegExp("(" + w.map(function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")", "gi");
+    return s.replace(re, '<span class="hit">$1</span>');
+  }
+  function isNew(it) { return tab === "nike" ? Date.now() - it.ts < DAY : it.new && Date.now() - it.new * 1000 < DAY; }
+  function hay(it) {
+    return it._h || (it._h = norm([it.ch, it.t, it.b, it.chain, it.kind, it.rate, it.card,
+      (it.pb || []).join(" "), (it.w || []).map(function (x) { return x.n; }).join(" ")].join(" ")));
+  }
+  // 지점·백화점·종류 이름인지 (전관 행사에서 브랜드 검색어와 구분하려고)
+  var PLACES = null;
+  function isPlace(xn) {
+    if (!PLACES) {
+      PLACES = [].concat(D.chains || [], D.kinds || [], ["사은", "백화점", "아울렛", "몰"]);
+      Object.keys(D.branches || {}).forEach(function (c) { PLACES = PLACES.concat(D.branches[c]); });
+      PLACES = PLACES.map(norm);
+    }
+    return PLACES.some(function (p) { return p.indexOf(xn) >= 0 || xn.indexOf(p) >= 0 && p.length > 1; });
+  }
+  // 검색어 중 브랜드 이름인 것만 (참여 브랜드에 한 번이라도 나온 이름)
+  var BRANDS = null;
+  function brandWords() {
+    if (!BRANDS) {
+      var m = {};
+      D.events.forEach(function (e) { (e.pb || []).forEach(function (b) { m[norm(b)] = 1; }); });
+      BRANDS = Object.keys(m);
+    }
+    return words().filter(function (w) { var xn = norm(w);
+      return xn && !isPlace(xn) && BRANDS.some(function (b) { return b.indexOf(xn) >= 0; }); });
+  }
+  // 제목에 '스포츠'가 든 사은(참여 브랜드 목록 없음, it.sp)에 들어갈 수 있는 브랜드
+  var SPORT = ["나이키", "아디다스", "뉴발란스"];
+  function sportOf(xn) { return xn.length < 2 ? [] : SPORT.filter(function (s) { return norm(s).indexOf(xn) >= 0; }); }
+  function sportWords() {
+    var o = [];
+    words().forEach(function (w) { sportOf(norm(w)).forEach(function (s) { if (o.indexOf(s) < 0) o.push(s); }); });
+    return o;
+  }
+  // 지점 사은 증정 기준 (it.gr = {지점: {브랜드: 설명}}). want: 검색어로 좁힐 때
+  function grFor(it, want) {
+    var out = [];
+    Object.keys(it.gr || {}).forEach(function (n) {
+      Object.keys(it.gr[n]).forEach(function (b) {
+        var bn = norm(b);
+        if (!want || want.some(function (x) { var xn = norm(x); return xn.length >= 2 && (bn.indexOf(xn) >= 0 || xn.indexOf(bn) >= 0); }))
+          out.push(n + ": " + b + " " + it.gr[n][b]);
+      });
+    });
+    return out;
+  }
+  function matchQ(it) {
+    var h = hay(it);
+    return words().every(function (w) { var xn = norm(w);
+      // 전관 행사는 브랜드 검색어면 통과 (지점·종류 검색어는 그대로 걸러짐)
+      return h.indexOf(xn) >= 0 || (it.all && !isPlace(xn)) || (it.sp && sportOf(xn).length); });
+  }
+  function allHit(it) {
+    var h = hay(it);
+    if (!it.all) return [];
+    return words().filter(function (w) { var xn = norm(w); return h.indexOf(xn) < 0 && !isPlace(xn); });
+  }
+  function pool(name) {
+    if (name === "nike") return D.nike;
+    return D.events.filter(function (e) { return (e.kind === "사은") === (name === "gifts"); });
+  }
+  function rows(name, ignoreBranch) {
+    var f = F[name];
+    return pool(name).filter(function (it) {
+      if (!matchQ(it)) return false;
+      if (name === "nike") return (f.region === "전체" || it.region === f.region) && (!f.show || state(it) === f.show);
+      if (f.newonly && !(it.new && Date.now() - it.new * 1000 < DAY)) return false;
+      if (f.chain !== "전체" && it.chain !== f.chain) return false;
+      if (f.kind && f.kind !== "전체" && it.kind !== f.kind) return false;
+      if (!ignoreBranch && f.among && !it.w.some(function (x) { return f.among.indexOf(x.n) >= 0; })) return false;
+      if (!ignoreBranch && f.branch && !it.w.some(function (x) { return x.n === f.branch; })) return false;
+      return true;
+    });
+  }
+  // 검색어가 상세 페이지의 참여 브랜드에만 있을 때, 그 브랜드를 요약 줄에 보여줌
+  function pbHits(it) {
+    var w = words(); if (!w.length || !it.pb) return [];
+    var tn = norm(it.t);
+    return it.pb.filter(function (b) { var bn = norm(b);
+      return w.some(function (x) { var xn = norm(x); return bn.indexOf(xn) >= 0 && tn.indexOf(xn) < 0; }); });
+  }
+  function ago(ts) {
+    var h = (Date.now() - ts) / 36e5, d = new Date(ts);
+    if (h < 1) return Math.max(1, Math.round(h * 60)) + "분 전";
+    if (h < 24) return Math.round(h) + "시간 전";
+    return (d.getMonth() + 1) + "/" + d.getDate();
+  }
+  // 글 끝에 작게 붙이는 시각: 나이키 채널은 게시 시각, 백화점 글은 처음 발견한 시각
+  function stamp(ts) {
+    var d = new Date(ts), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "." : "") +
+      p(d.getMonth() + 1) + "." + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function whenHTML(it) {
+    if (tab === "nike") {
+      if (!it.ts) return '';
+      // 네이버 소식은 날짜만 알려줘서 시각은 빼고 날짜만
+      if (it.src === "naver") { var d = new Date(it.ts); return '<div class="when">게시 ' + (d.getMonth() + 1) + '.' + d.getDate() + '</div>'; }
+      return '<div class="when">게시 ' + stamp(it.ts) + '</div>';
+    }
+    if (it.f) return '<div class="when">발견 ' + stamp(it.f * 1000) + '</div>';
+    return '<div class="when">발견 11.01 이전</div>';  // 발견 시각을 기록하기 전부터 있던 글
+  }
+  function branches(it) {
+    var n = it.w.map(function (x) { return x.n; });
+    return n.length > 3 ? n.slice(0, 3).join("·") + " 외 " + (n.length - 3) : n.join("·");
+  }
+
+  // 스타필드는 휴대폰에서 PC 주소를 열면 모바일 첫 화면으로 튕겨서, 휴대폰이면 모바일 상세 주소로 바꿔 엶
+  var PHONE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  var SSG_APP = "https://play.google.com/store/apps/details?id=com.F1.ShinSG";
+  function link(u) {
+    // 신세계 앱 FIT: 안드로이드는 앱을 바로 열고(없으면 스토어), 아이폰은 앱스토어
+    if (u === SSG_APP && /Android/i.test(navigator.userAgent))
+      return "intent://redirect?screenId=FIT0001#Intent;scheme=ssgdept;package=com.F1.ShinSG;end";
+    if (u === SSG_APP && /iPhone|iPad/i.test(navigator.userAgent)) return "https://apps.apple.com/kr/app/id411625066";
+    if (!PHONE) return u;
+    var m = /^https:\/\/www\.starfield\.co\.kr\/([a-z]+)\/eventBenefit\/events\/(\w+)/.exec(u || "");
+    return m ? "https://m.starfield.co.kr/" + m[1] + "/event/main/" + m[2] : u;
+  }
+
+  // 행사 글과 같은 지점에서, 그 글의 브랜드에 해당하는 사은을 찾음
+  var giftOpen = {};
+  function relatedGifts(it) {
+    var br = it.w.map(function (x) { return x.n; });
+    var brands = (it.pb || []).slice();
+    // 검색어가 브랜드면 그 브랜드로 좁힘 (예: 여러 브랜드 세일에서 '나이키'만)
+    var bw = brandWords(), w = bw.map(norm), nq = 0;
+    if (bw.length) brands = bw;  // 글에서 참여 브랜드를 못 읽었어도 검색한 브랜드로 찾음
+    var bn = brands.map(norm), out = [], total = 0;
+    D.events.forEach(function (g) {
+      if (g.kind !== "사은" || g.chain !== it.chain || !g.w.some(function (x) { return br.indexOf(x.n) >= 0; })) return;
+      total++;
+      if (w.length && w.every(function (x) { return g.all || hay(g).indexOf(x) >= 0 || (g.sp && sportOf(x).length); })) nq++;
+      var tn = norm(g.t), hit = [];
+      (g.pb || []).forEach(function (b) { var y = norm(b);
+        if (w.length ? w.some(function (x) { return y.indexOf(x) >= 0; }) : bn.indexOf(y) >= 0) hit.push(b); });
+      brands.forEach(function (b) { if (tn.indexOf(norm(b)) >= 0 && hit.indexOf(b) < 0) hit.push(b); });
+      var sp = g.sp ? brands.filter(function (b) { return sportOf(norm(b)).length; }) : [];
+      var gn = grFor(g, brands), why = null;
+      if (hit.length) why = "참여 브랜드: " + hit.join(", ");
+      else if (g.all) why = "전관 행사 (일부 브랜드 제외될 수 있음)";
+      else if (sp.length) why = "스포츠 사은 · " + sp.join(", ") + " 포함될 수 있음";
+      if (why) out.push({ g: g, why: why + (gn.length ? " · 증정 기준: " + gn.join(" / ") : "") });
+    });
+    out.sort(function (a, b) { return (a.g.all ? 1 : 0) - (b.g.all ? 1 : 0); });
+    return { list: out, brands: brands, total: total, br: br, bw: bw, nq: nq };
+  }
+  function relatedHTML(it) {
+    var r = relatedGifts(it);
+    var head = r.brands.length ? r.brands.slice(0, 4).join(", ") + (r.brands.length > 4 ? " 외 " + (r.brands.length - 4) : "") : "이 글";
+    var h = '<div class="rel"><h4>' + esc(it.chain) + ' ' + esc(r.br.length > 2 ? r.br.slice(0, 2).join("·") + " 외" : r.br.join("·")) +
+      ' · ' + esc(head) + ' 사은 ' + r.list.length + '건</h4>';
+    if (!r.brands.length) h += '<div class="none">이 글에서 브랜드를 찾지 못해서 전관 행사만 보여줘요.</div>';
+    if (!r.list.length) h += '<div class="none">해당하는 사은행사가 없어요.</div>';
+    h += r.list.map(function (x) {
+      var g = x.g, gb = g.w.filter(function (y) { return r.br.indexOf(y.n) >= 0; });
+      return '<a class="rg" target="_blank" rel="noopener" href="' + esc(link(gb[0].u)) + '">' +
+        '<div class="rate' + (/%/.test(g.rate) ? '' : ' text') + '">' + esc(g.rate) + '</div>' +
+        '<div class="t">' + esc(g.t) + '</div>' +
+        '<div class="sub">' + esc(gb.map(function (y) { return y.n; }).join("·")) + (g.p ? ' · ' + esc(g.p) : '') + (g.card ? ' · ' + esc(g.card) : '') + '</div>' +
+        '<div class="hitb">' + esc(x.why) + '</div></a>';
+    }).join("");
+    if (r.total) h += '<div class="links">' +
+      (r.nq ? '<button class="go" data-gotab="' + esc(it.k) + '" data-brand="1">사은 탭에서 ' + esc(r.bw.join(" ")) + ' ' + r.nq + '건 보기</button>' : '') +
+      '<button class="go" data-gotab="' + esc(it.k) + '">' + (r.nq ? '모든 브랜드 ' : '이 지점 사은 전체 ') + r.total + '건 보기</button></div>';
+    return h + '</div>';
+  }
+
+  
+  // ── 혜택 순위 탭 (관리자 주소에만): 입력한 브랜드의 세일·사은을 지점별로 모아 최대 %로 순위 ──
+  var R = { b: "나이키", m: "both", open: {}, shown: 30, box: false };
+  // 새로고침하면 브랜드는 기본(나이키), 보기는 세일+사은으로 (2026.12.24 요청)
+  function saveRank() { try { localStorage.setItem("rank", JSON.stringify({ b: R.b, m: R.m })); } catch (e) {} }
+  var ALIAS = { NIKE: "나이키", ADIDAS: "아디다스", NEWBALANCE: "뉴발란스", 뉴발: "뉴발란스", NB: "뉴발란스", NORTHFACE: "노스페이스", THENORTHFACE: "노스페이스" };
+  var PCT = /(\d+(?:\.\d+)?)(?:\s*[~∼-]\s*(\d+(?:\.\d+)?))?\s*%/g;
+  function maxPct(s) {
+    var m, v = null; PCT.lastIndex = 0;
+    while ((m = PCT.exec(s))) { [m[1], m[2]].forEach(function (x) { if (x) v = Math.max(v || 0, parseFloat(x)); }); }
+    return v;
+  }
+  // 금액형 사은(예: "20/40/60/100만원 이상 구매시 1/2/3/5만R")을 %로: 가장 높은 구간 기준 (5만/100만 = 5%)
+  function amtNums(s, unit) { return s.split("/").map(function (x) { return parseFloat(x) * (unit === "천" ? 0.1 : 1); }).filter(function (x) { return x > 0; }); }
+  function giftPct(s) {
+    var m = /([\d.]+(?:\s*\/\s*[\d.]+)*)\s*만\s*원?\s*(?:이상|↑)/.exec(s);
+    if (!m) return null;
+    var spend = amtNums(m[1].replace(/\s/g, ""), "만"), rest = s.slice(m.index + m[0].length);
+    var r = /([\d.]+(?:\s*\/\s*[\d.]+)*)\s*(만|천)/.exec(rest);
+    if (!r || !spend.length) return null;
+    var got = amtNums(r[1].replace(/\s/g, ""), r[2]);
+    if (!got.length) return null;
+    var p = Math.max.apply(null, got) / Math.max.apply(null, spend) * 100;
+    return p >= 0.3 && p <= 30 ? Math.round(p * 10) / 10 : null;
+  }
+  // 제목에서 브랜드 찾기: 'own' = 그 브랜드 행사, 'line' = 붙은 다른 라인(나이키골프·나이키키즈 등)만 있음
+  function titleHit(t, bn) {
+    var re = new RegExp(bn.split("").map(function (c) { return c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("\\s*"), "gi"), m, line = null;
+    while ((m = re.exec(t))) {
+      var nx = t.charAt(m.index + m[0].length);
+      if (/[가-힣A-Za-z]/.test(nx)) { line = line || t.slice(m.index, m.index + m[0].length) + (t.slice(m.index + m[0].length).match(/^[가-힣A-Za-z]+/) || [""])[0]; continue; }
+      return { k: "own" };
+    }
+    return line ? { k: "line", n: line } : null;
+  }
+  // 나이키 직영(팩토리) 아울렛: 사용자가 보는 세일 정보와 달라서 순위에서 뺌 (다른 탭에는 그대로 나옴)
+  var RANK_SKIP = ["현대아울렛|SPACE1 아울렛", "현대아울렛|김포 아울렛", "현대아울렛|가산 아울렛", "현대아울렛|송도 아울렛", "현대아울렛|대전 아울렛",
+    "롯데아울렛|파주 아울렛", "롯데아울렛|기흥 아울렛", "롯데아울렛|김해 아울렛", "롯데아울렛|이천 아울렛", "롯데아울렛|청주 아울렛", "롯데아울렛|이시아폴리스 아울렛",
+    "신세계아울렛|파주", "신세계아울렛|여주", "신세계아울렛|시흥", "신세계아울렛|부산"];
+  function rankEvents(bn) {
+    var sp = sportOf(bn), out = {};
+    D.events.forEach(function (e) {
+      var k = e.kind === "사은" ? "gift" : e.kind === "세일·혜택" ? "sale" : null;
+      if (!k) return;
+      var why = null, th = titleHit(e.t, bn), names = [];
+      if (th) why = th.k === "own" ? { k: "own" } : { k: "line", n: th.n };
+      else {
+        (e.pb || []).forEach(function (b) { if (norm(b).indexOf(bn) >= 0) names.push(b); });
+        if (names.length) why = names.some(function (b) { return norm(b) === bn; }) ? { k: "join" } : { k: "line", n: names.join(", ") };
+        else if (e.sp && k === "gift" && sp.length) why = { k: "maybe" };
+      }
+      if (!why) return;
+      var p = maxPct(e.t + " " + (e.rate || "")), pa = false;
+      if (p == null && k === "gift") { p = giftPct(e.t + " " + (e.rate || "")); pa = p != null; }
+      e.w.forEach(function (x) {
+        var note = "";
+        Object.keys((e.gr || {})[x.n] || {}).forEach(function (b) { var y = norm(b); if (y.indexOf(bn) >= 0 || bn.indexOf(y) >= 0) note = b + " " + e.gr[x.n][b]; });
+        var key = e.chain + "|" + x.n;
+        if (RANK_SKIP.indexOf(key) >= 0) return;
+        (out[key] = out[key] || []).push({ e: e, k: k, why: why, p: p, pa: pa, note: note, u: x.u });
+      });
+    });
+    return out;
+  }
+  function scored(r) {
+    if (r.p == null || /제외/.test(r.note)) return false;
+    return r.k === "sale" ? r.why.k === "own" : r.why.k === "own" || r.why.k === "join";
+  }
+  function rankRows() {
+    var bn = norm(R.b); bn = norm(ALIAS[bn] || bn);
+    if (bn.length < 2) return null;
+    var all = rankEvents(bn), list = [], extra = [];
+    // FIT 금액할인권 (최소 결제금액을 몰라 순위 대신 위쪽 칸)
+    (D.cpn || []).forEach(function (c) {
+      var y = norm(c.b);
+      if (y.indexOf(bn) >= 0 || bn.indexOf(y) >= 0) extra.push({ cpn: c, chain: "신세계", br: c.n });
+    });
+    Object.keys(all).forEach(function (key) {
+      var p0 = key.split("|");
+      var evs = all[key].filter(function (r) {
+        if (R.m !== "both" && r.k !== R.m) return false;
+        // 모든 백화점 공통: %로 못 바꾸는 사은품, %가 없는 금액 할인(○만원 할인·할인쿠폰) → 순위 대신 위쪽 칸
+        if (r.k === "gift" && r.p == null) { extra.push({ r: r, chain: p0[0], br: p0[1] }); return false; }
+        if (r.k === "sale" && r.p == null && AMT_OFF.test(r.e.t)) { extra.push({ r: r, amt: 1, chain: p0[0], br: p0[1] }); return false; }
+        return true;
+      });
+      if (!evs.length) return;
+      var c = { sale: 0, gift: 0, sp: null, gp: null, own: false };
+      evs.forEach(function (r) {
+        c[r.k]++;
+        if (!scored(r)) return;
+        if (r.k === "sale") c.sp = Math.max(c.sp || 0, r.p);
+        else { c.gp = Math.max(c.gp || 0, r.p); if (r.why.k === "own") c.own = true; }
+      });
+      var sc = R.m === "sale" ? (c.sp || 0) : R.m === "gift" ? (c.gp || 0) + (c.own ? .01 : 0) : (c.sp || 0) + (c.gp || 0);
+      var p = key.split("|");
+      list.push({ key: key, chain: p[0], br: p[1], evs: evs, c: c, sc: sc });
+    });
+    list.sort(function (a, b) { return b.sc - a.sc || b.evs.length - a.evs.length || a.key.localeCompare(b.key, "ko"); });
+    extra.sort(function (a, b) { return (b.cpn ? b.cpn.a : b.amt ? 0 : -1) - (a.cpn ? a.cpn.a : a.amt ? 0 : -1) ||(a.chain + a.br).localeCompare(b.chain + b.br, "ko"); });
+    list.extra = extra;
+    return list;
+  }
+  var AMT_OFF = /[\d,.]+\s*(만|천)?\s*원\s*(할인|즉시|OFF)|할인\s*(쿠폰|권)|금액\s*할인/i;
+  function won(a) { return a >= 10000 ? (a / 10000) + "만원" : a >= 1000 ? (a / 1000) + "천원" : a + "원"; }
+  function renderBox(extra) {
+    var box = $("rbox");
+    box.hidden = !extra.length;
+    if (!extra.length) { box.innerHTML = ""; return; }
+    var nc = extra.filter(function (x) { return x.cpn || x.amt; }).length, ng = extra.length - nc, lab = [];
+    if (nc) lab.push("할인권 " + nc); if (ng) lab.push("사은품 " + ng);
+    var h = '<button class="bh" id="rboxh" aria-expanded="' + R.box + '">🎟 할인권·사은품 <span>' + lab.join(" · ") + '건</span><small>' + (R.box ? "접기" : "눌러서 보기") + '</small></button>';
+    if (R.box) h += '<div class="revs">' + extra.map(function (x) {
+      var where = x.chain + " " + x.br;
+      if (x.cpn) {
+        var c = x.cpn;
+        return '<a class="rev" target="_blank" rel="noopener" href="' + esc(link(c.u)) + '"><span class="tg cpn">할인권</span>' +
+          '<div class="rt"><b>' + esc(where) + ' · ' + esc(won(c.a)) + ' 할인</b><div class="sub">' + esc(c.t) + '</div>' +
+          '<div class="sub">' + esc(c.p || "기간 정보 없음") + ' · 신세계 앱 FIT</div>' +
+          '<div class="w">' + (c.m ? '신백멤버스 전용 · ' : '') + '최소 결제금액은 앱에서 다운받아야 보여요</div></div></a>';
+      }
+      var e = x.r.e;
+      return '<a class="rev" target="_blank" rel="noopener" href="' + esc(link(x.r.u)) + '">' + (x.amt ? '<span class="tg cpn">할인권</span>' : '<span class="tg gp">사은품</span>') +
+        '<div class="rt"><b>' + esc(where) + '</b><div class="sub">' + esc(e.t) + '</div>' +
+        '<div class="sub">' + esc(e.p || "기간 정보 없음") + (e.card ? ' · ' + esc(e.card) : '') + '</div>' +
+        (x.r.note ? '<div class="w">증정 기준: ' + esc(x.r.note) + '</div>' : '') + '</div></a>';
+    }).join("") + '</div>';
+    box.innerHTML = h;
+  }
+  var RULE = { both: "세일 최대 % + 사은 최대 %가 큰 순서 · 같으면 행사가 많은 순서",
+    sale: "세일 최대 %가 큰 순서 · 같으면 세일이 많은 순서", gift: "사은 최대 %가 큰 순서 (브랜드 단독 사은 먼저) · 같으면 사은이 많은 순서" };
+  function pill(l, v, on) { return '<div class="pill ' + (v == null ? "none" : on ? "on" : "") + '"><b>' + (v == null ? "—" : v + "%") + '</b><span>' + l + '</span></div>'; }
+  function renderRank() {
+    var bn0 = norm(R.b), bname = ALIAS[bn0] || R.b.trim();
+    $("rchips").innerHTML = ["나이키", "아디다스", "뉴발란스"].map(function (b) {
+      return '<button class="fchip" data-rb="' + b + '" aria-pressed="' + (norm(bname) === norm(b)) + '">' + b + '</button>'; }).join("");
+    [].forEach.call($("rseg").children, function (x) { x.setAttribute("aria-pressed", x.dataset.m === R.m); });
+    $("rrule").textContent = "순위 기준: " + RULE[R.m];
+    var list = rankRows();
+    $("rmore").hidden = !list || list.length <= R.shown;
+    renderBox(list ? list.extra : []);
+    if (!list) { $("rlist").innerHTML = '<div class="empty">브랜드 이름을 2글자 이상 입력하세요.</div>'; return; }
+    if (!list.length) { $("rlist").innerHTML = '<div class="empty">\'' + esc(bname) + '\' ' + (list.extra.length ? '%로 순위를 매길 세일·사은이 없어요.' : '세일·사은이 있는 지점이 없어요.') + '</div>'; return; }
+    $("rlist").innerHTML = list.slice(0, R.shown).map(function (r, i) {
+      var c = r.c, cnt = [], isOpen = !!R.open[r.key];
+      if (c.sale) cnt.push("세일 " + c.sale + "건"); if (c.gift) cnt.push("사은 " + c.gift + "건");
+      var big = R.m === "sale" ? pill("세일", c.sp, true) : R.m === "gift" ? pill("사은", c.gp, true) : pill("세일", c.sp, c.sp != null) + pill("사은", c.gp, c.gp != null);
+      var h = '<div class="rrow' + (i < 3 && r.sc > 0 ? ' top' : '') + '"><button class="rh" data-rk="' + esc(r.key) + '" aria-expanded="' + isOpen + '">' +
+        '<span class="rk">' + (i + 1) + '</span><div class="rname"><div class="where"><span class="dot ' + esc(r.chain) + '"></span><span class="chain">' + esc(r.chain) + '</span></div>' +
+        '<div class="br">' + esc(r.br) + '</div><div class="cnt">' + cnt.join(" · ") + (isOpen ? '' : ' · 눌러서 보기') + '</div></div><div class="big">' + big + '</div></button>';
+      if (isOpen) {
+        h += '<div class="revs">' + r.evs.slice().sort(function (a, b) {
+          return (a.k === b.k ? 0 : a.k === "sale" ? -1 : 1) || (scored(b) ? 1 : 0) - (scored(a) ? 1 : 0) || (b.p || 0) - (a.p || 0); }).map(function (x) {
+          var w = x.why.k === "join" ? (x.k === "gift" ? "합산 사은 (" + bname + " 참여)" : bname + " 참여 행사 · 할인율은 전체 기준이라 순위에 안 넣음")
+            : x.why.k === "line" ? x.why.n + " 행사 · 순위에 안 넣음" : x.why.k === "maybe" ? "스포츠 사은 · " + bname + " 포함될 수 있음" : "";
+          if (x.pa) w = (w ? w + " · " : "") + "금액형 사은 · 가장 높은 구간 기준 약 " + x.p + "%";
+          if (x.note) w = (w ? w + " · " : "") + "증정 기준: " + x.note;
+          var e = x.e;
+          return '<a class="rev" target="_blank" rel="noopener" href="' + esc(link(x.u)) + '"><span class="tg ' + x.k + '">' + (x.k === "sale" ? "세일" : "사은") + '</span>' +
+            '<div class="rt"><b>' + esc(e.t) + '</b>' + (e.k && x.k === "gift" && e.rate && !/%/.test(e.t) ? ' <span class="sub">' + esc(e.rate) + '</span>' : '') +
+            '<div class="sub">' + esc(e.p || "기간 정보 없음") + (e.card ? ' · ' + esc(e.card) : '') + '</div>' +
+            (w ? '<div class="w">' + esc(w) + '</div>' : '') + '</div></a>';
+        }).join("") + '</div>';
+      }
+      return h + '</div>';
+    }).join("");
+  }
+  
+
+  function itemHTML(it, i) {
+    var id = tab + i, isOpen = !!open[it.k || it.u], nw = isNew(it), h;
+    if (tab === "nike") {
+      var st = state(it);
+      h = '<button class="sum st-' + st + '" data-id="' + esc(it.u) + '" data-read="' + esc(it.u) + '" aria-expanded="' + isOpen + '">' +
+        '<div class="where"><span class="dot"></span>' +
+        '<span class="tag src' + (it.src === "naver" ? ' naver">네이버' : '">카톡') + '</span>' +
+        '<span class="b"><span class="chain">' + hl(it.ch) + '</span>' +
+        (it.region === "지방" ? ' · 지방' : '') + '</span></div>' +
+        '<div class="side"><span class="tag st ' + st + '">' + STATE_LABEL[st] + '</span><span class="sub">' + ago(it.ts) + '</span></div>' +
+        '<div class="t">' + hl(it.t) + '</div>' + whenHTML(it) + '</button>' +
+        (isOpen ? '<div class="more-info">' + (it.b ? '<p class="body">' + hl(it.b) + '</p>' : '') +
+          '<div class="links"><a class="go" target="_blank" rel="noopener" data-read="' + esc(it.u) + '" href="' + esc(it.u) + '">' + (it.src === "naver" ? '네이버 소식 보기' : '카톡 소식 보기') + '</a></div></div>' : '');
+      return '<div class="item">' + h + '</div>';
+    }
+    var hits = pbHits(it), gift = tab === "gifts";
+    h = '<button class="sum' + (gift ? ' gift' : '') + '" data-id="' + esc(it.k) + '" aria-expanded="' + isOpen + '">' +
+      (gift ? '<div class="rate' + (/%/.test(it.rate) ? '' : ' text') + '">' + esc(it.rate) + '</div>' : '') +
+      '<div class="where"><span class="dot ' + esc(it.chain) + '"></span><span class="b"><span class="chain">' + esc(it.chain) +
+      '</span> ' + hl(branches(it)) + '</span></div>' +
+      '<div class="side">' + (nw ? '<span class="tag new">NEW</span>' : '') + (gift ? '' : '<span class="tag ' + esc(it.kind) + '">' + esc(it.kind) + '</span>') + '</div>' +
+      '<div class="t">' + hl(it.t) + '</div>' +
+      '<div class="sub">' + esc(it.p || "") + (gift && it.card ? (it.p ? ' · ' : '') + esc(it.card) : '') + '</div>' +
+      (hits.length ? '<div class="hitb">참여 브랜드: ' + hits.map(hl).join(", ") + '</div>' : '') +
+      (it.all ? '<div class="hitb">' + (allHit(it).length ? allHit(it).map(function (w) { return '<span class="hit">' + esc(w) + '</span>'; }).join(", ") + ' 포함 · ' : '') +
+        '전관 행사 (대부분 브랜드 참여, 일부 제외될 수 있음)</div>' : '') +
+      (it.sp && sportWords().length ? '<div class="hitb">스포츠 사은 · ' + sportWords().map(function (s) { return '<span class="hit">' + esc(s) + '</span>'; }).join(", ") +
+        ' 포함될 수 있어요 (참여 브랜드 목록 없음)</div>' : '') +
+      (words().length && grFor(it, words()).length ? '<div class="hitb warn">증정 기준: ' + grFor(it, words()).map(esc).join(" / ") + '</div>' : '') +
+      whenHTML(it) + '</button>';
+    if (isOpen) {
+      h += '<div class="more-info"><div class="links">' + it.w.map(function (x) {
+          return '<a class="go" target="_blank" rel="noopener" href="' + esc(link(x.u)) + '">' + esc(it.chain + " " + x.n) + '</a>'; }).join("") + '</div>' +
+          (it.fit ? '<div class="sub">누르면 <b>신세계백화점 앱</b>으로 연결돼요' +
+            (it.w.some(function (x) { return x.u === SSG_APP; }) ? '. 첫 화면이 나오면 오른쪽 위 돋보기에서 fit을 검색하세요' : '') + '</div>' : '') +
+        (it.pb && it.pb.length ? '<div class="brands"><b>참여 브랜드 ' + it.pb.length + '</b>' + it.pb.map(hl).join(", ") + '</div>' : '') +
+        (it.gr ? '<div class="brands"><b>지점 사은 증정 기준</b>' + grFor(it).map(hl).join(" / ") + ' (결제 전 매장에 확인하세요)</div>' : '') +
+        (gift ? '' : '<button class="giftbtn" data-gifts="' + esc(it.k) + '" aria-expanded="' + !!giftOpen[it.k] + '">' +
+          (giftOpen[it.k] ? '사은 접기' : '이 지점 사은 보기') + '</button>' + (giftOpen[it.k] ? relatedHTML(it) : '')) +
+        '</div>';
+    }
+    return '<div class="item">' + h + '</div>';
+  }
+
+  function chip(key, val, label, on, cls) {
+    if (val === "전체") cls = (cls ? cls + " " : "") + "all";
+    return '<button class="fchip' + (cls ? ' ' + cls : '') + '" data-k="' + key + '" data-v="' + esc(val) + '" aria-pressed="' + on + '">' + label + '</button>';
+  }
+  function renderBar() {
+    var f = F[tab], c1 = "", c2 = "";
+    if (tab === "nike") {
+      c1 = ["전체", "수도권", "지방"].map(function (o) { return chip("region", o, o, f.region === o); }).join("");
+    } else {
+      c1 = ["전체"].concat(D.chains || CHAINS).map(function (o) { return chip("chain", o, o, f.chain === o); }).join("");
+      if (tab === "events") c2 = ["전체"].concat(D.kinds || ["세일", "팝업", "행사"]).map(function (o) { return chip("kind", o, o === "전체" ? "모든 종류" : o, f.kind === o); }).join("");
+    }
+    if (tab === "nike") {
+      var nn = countState("new"), nm = countState("missed");
+      // 둘째 줄: 글 상태 (지역 '전체'와 헷갈리지 않게 줄을 나눔)
+      c2 = chip("show", "", "모든 글", !f.show, "all") +
+        chip("show", "new", "새 글 " + nn, f.show === "new", "st-new") +
+        chip("show", "missed", "놓친 글 " + nm, f.show === "missed", "st-missed") +
+        (nn + nm ? '<button class="fchip markall" data-markall="1">모두 확인</button>' : '');
+    } else c1 += chip("newonly", "1", "NEW만", f.newonly, "newonly");
+    $("chips1").innerHTML = c1; $("chips2").innerHTML = c2; $("chips2").hidden = !c2;
+    var sel = $("branch");
+    if (tab === "nike") { sel.hidden = true; }
+    else {
+      // 지점 목록은 행사가 없어도 전부 보여주고, 지금 조건에서 몇 건인지 붙임
+      var cnt = {};
+      rows(tab, true).forEach(function (it) { it.w.forEach(function (x) { var k = it.chain + "|" + x.n; cnt[k] = (cnt[k] || 0) + 1; }); });
+      var all = D.branches || {}, opts = [];
+      (f.chain === "전체" ? (D.chains || CHAINS) : [f.chain]).forEach(function (c) {
+        var list = (all[c] || []).slice();
+        Object.keys(cnt).forEach(function (k) { var p = k.split("|"); if (p[0] === c && list.indexOf(p[1]) < 0) list.push(p[1]); });
+        list.sort(function (a, b) { return a.localeCompare(b, "ko"); }).forEach(function (n) {
+          opts.push({ v: n, label: (f.chain === "전체" ? c + " " : "") + n + " (" + (cnt[c + "|" + n] || 0) + ")" });
+        });
+      });
+      sel.innerHTML = '<option value="">모든 지점</option>' + opts.map(function (o) {
+        return '<option value="' + esc(o.v) + '"' + (o.v === f.branch ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join("");
+      sel.hidden = false;
+      sel.classList.toggle("on", !!f.branch);
+    }
+  }
+  // 목록 위 건수 줄에 지금 보는 조건을 글자로
+  function filterText() {
+    var f = F[tab], p = [];
+    if (tab === "nike") {
+      if (f.region !== "전체") p.push(f.region);
+      if (f.show) p.push(f.show === "new" ? "새 글" : "놓친 글");
+    } else {
+      if (f.chain !== "전체") p.push(f.chain);
+      if (f.kind && f.kind !== "전체") p.push(f.kind);
+      if (f.branch) p.push(f.branch);
+      if (f.among) p.push(f.among.slice(0, 2).join("·") + (f.among.length > 2 ? " 외 " + (f.among.length - 2) + "곳" : ""));
+      if (f.newonly) p.push("NEW");
+    }
+    if (q.trim()) p.push("'" + q.trim() + "'");
+    return p.length ? '<b>' + p.map(esc).join(" · ") + '</b> · ' : '';
+  }
+  function render() {
+    ["events", "gifts", "nike"].forEach(function (n) {
+      var t = $("tab-" + n); t.setAttribute("aria-selected", n === tab);
+      t.querySelector(".n").textContent = rows(n).length;
+    });
+    $("tab-rank").setAttribute("aria-selected", tab === "rank");
+    views();
+    if (tab === "rank") { renderRank(); return; }
+    renderBar();
+    var list = rows(tab);
+    $("count").innerHTML = filterText() + list.length + "건";
+    $("list").innerHTML = list.slice(0, shown).map(itemHTML).join("") ||
+      '<div class="empty">' + (q ? "'" + esc(q) + "'에 맞는 소식이 없어요." : "조건에 맞는 소식이 없어요.") + '</div>';
+    $("more").hidden = list.length <= shown;
+  }
+  function setTab(n) {
+    tab = n; shown = PAGE;
+    try { localStorage.setItem("tab", n); } catch (e) {}
+    render(); window.scrollTo(0, 0);
+  }
+
+  // 뒤로 가기: 글 펼치기·사은 보기·탭 이동·알림 화면을 한 단계씩 기록해 두고, 뒤로 가면 그때 화면(조건·검색어·위치)으로
+  var last = null;  // 이 단계를 만든 동작. 바로 다시 접으면 뒤로 간 것과 같게
+  function opened(o) { var r = {}; Object.keys(o).forEach(function (k) { if (o[k]) r[k] = true; }); return r; }
+  function snap() {
+    return { sr: 1, last: last, tab: tab, q: q, shown: shown, F: JSON.parse(JSON.stringify(F)), open: opened(open),
+             gift: opened(giftOpen), alerts: !$("alerts").hidden, y: window.pageYOffset };
+  }
+  function here() { return "#" + ($("alerts").hidden ? tab : "alerts"); }
+  function save() { try { history.replaceState(snap(), "", here()); } catch (e) {} }
+  function step(id, fn) {
+    save(); fn(); last = id;
+    try { history.pushState(snap(), "", here()); } catch (e) {}
+  }
+  function undo(id, fn) {
+    if (last === id && history.state && history.state.sr) { last = null; history.back(); } else { fn(); last = null; }
+  }
+  function restore(s) {
+    clearTimeout(timer);
+    tab = s.tab; q = s.q; shown = s.shown; F = JSON.parse(JSON.stringify(s.F)); open = opened(s.open); giftOpen = opened(s.gift); last = s.last;
+    $("q").value = q; $("clear").hidden = !q; delete $("q").dataset.mode;
+    try { localStorage.setItem("tab", tab); } catch (e) {}
+    showAlerts(s.alerts); render(); window.scrollTo(0, s.y);
+  }
+  try { history.scrollRestoration = "manual"; } catch (e) {}
+  window.addEventListener("popstate", function (e) {
+    if (e.state && e.state.sr) { restore(e.state); return; }
+    var n = location.hash.slice(1);  // 주소의 # 부분만 바뀐 경우
+    last = null;
+    if (n === "alerts") showAlerts(true);
+    else { showAlerts(false); if (TABS.indexOf(n) >= 0) setTab(n); }
+  });
+  window.addEventListener("pagehide", save);  // 사용법 페이지에 갔다가 돌아올 때
+
+  document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest(".tab"); if (!b) return;
+    var n = b.dataset.tab;
+    if (n === tab) setTab(n); else step("tab", function () {  // 탭을 누르면 검색어는 두고 조건(백화점·지점·종류)만 초기화
+      F = noFilter(); setTab(n); }); });
+  document.querySelector(".bar").addEventListener("click", function (e) {
+    var b = e.target.closest(".fchip"); if (!b) return;
+    var f = F[tab]; last = null;
+    if (b.dataset.markall) { D.nike.forEach(function (it) { if (!READ[it.u]) READ[it.u] = Date.now(); }); saveRead(); render(); return; }
+    if (b.dataset.k === "newonly") f.newonly = !f.newonly;
+    else if (b.dataset.k === "show") f.show = f.show === b.dataset.v ? "" : b.dataset.v;  // 한 번 더 누르면 해제
+    else { f[b.dataset.k] = b.dataset.v; if (b.dataset.k === "chain") f.among = null; }
+    shown = PAGE; render();
+  });
+  $("branch").addEventListener("change", function (e) { last = null; F[tab].among = null; F[tab].branch = e.target.value; shown = PAGE; render(); });
+  function toggle(o, id, kind) {
+    var flip = function () { o[id] = !o[id]; render(); };
+    if (o[id]) undo(kind + id, flip); else step(kind + id, flip);
+  }
+  $("list").addEventListener("click", function (e) {
+    var gb = e.target.closest("[data-gifts]");
+    if (gb) { toggle(giftOpen, gb.dataset.gifts, "g|"); return; }
+    var gt = e.target.closest("[data-gotab]");
+    if (gt) {  // 사은 탭으로 넘어가서 같은 백화점·지점의 사은을 전부 보여줌
+      var it = D.events.filter(function (x) { return x.k === gt.dataset.gotab; })[0];
+      if (it) step("gotab", function () {
+        clearTimeout(timer); q = gt.dataset.brand ? brandWords().join(" ") : ""; $("q").value = q; $("clear").hidden = !q;
+        F.gifts.chain = it.chain; F.gifts.branch = it.w.length === 1 ? it.w[0].n : "";
+        F.gifts.among = it.w.length > 1 ? it.w.map(function (x) { return x.n; }) : null;  // 여러 지점 행사면 그 지점들만
+        F.gifts.newonly = false; setTab("gifts"); });
+      return;
+    }
+    // 나이키 글은 펼치거나 '채널에서 보기'를 누르면 읽음으로
+    var rl = e.target.closest("[data-read]");
+    if (rl && rl.tagName === "A") { markRead(rl.dataset.read); setTimeout(render, 0); return; }
+    var b = e.target.closest(".sum"); if (!b) return;
+    if (b.dataset.read) markRead(b.dataset.read);
+    toggle(open, b.dataset.id, "o|");
+  });
+  $("more").addEventListener("click", function () { last = null; shown += PAGE; render(); });
+  $("logo").addEventListener("click", function () { location.reload(); });  // 왼쪽 위 이름 누르면 새로고침
+  
+  // 혜택 순위 탭
+  $("rbox").addEventListener("click", function (e) {
+    if (!e.target.closest("#rboxh")) return;
+    R.box = !R.box; renderRank();
+  });
+  $("rchips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rb]"); if (!b) return;
+    R.b = b.dataset.rb; R.open = {}; R.shown = 30; saveRank(); $("q").value = R.b; $("clear").hidden = false; renderRank();
+  });
+  $("rseg").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-m]"); if (!b) return;
+    R.m = b.dataset.m; R.shown = 30; saveRank(); renderRank();
+  });
+  $("rlist").addEventListener("click", function (e) {
+    var b = e.target.closest(".rh"); if (!b) return;
+    R.open[b.dataset.rk] = !R.open[b.dataset.rk]; renderRank();
+  });
+  $("rmore").addEventListener("click", function () { R.shown += 30; renderRank(); });
+  
+  var timer;
+  $("q").addEventListener("input", function (e) {
+    if (tab === "rank") {  // 혜택 순위 탭에선 같은 검색칸이 브랜드 입력칸 (검색어와 따로 기억)
+      R.b = e.target.value; R.open = {}; R.shown = 30; $("clear").hidden = !R.b; saveRank();
+      clearTimeout(timer); timer = setTimeout(renderRank, 150); return;
+    }
+    last = null; q = e.target.value; $("clear").hidden = !q; shown = PAGE;
+    clearTimeout(timer); timer = setTimeout(render, 120);
+  });
+  $("clear").addEventListener("click", function () {
+    if (tab === "rank") { R.b = ""; R.open = {}; saveRank(); $("q").value = ""; this.hidden = true; renderRank(); $("q").focus(); return; }
+    last = null; q = ""; $("q").value = ""; this.hidden = true; render(); $("q").focus(); });
+
+  // 알림 받기 화면
+  function renderTopics() {
+    $("topics").innerHTML = (D.topics || []).map(function (t) {
+      var host = t.server.replace(/^https?:\/\//, "");
+      return '<div class="topic"><h3>' + esc(t.name) + '</h3><p>' + esc(t.desc) + '</p>' +
+        '<code>' + esc(t.topic) + '</code><div class="links">' +
+        '<a class="go" href="ntfy://' + esc(host + "/" + t.topic) + '">앱에서 구독</a>' +
+        '<button class="go" data-copy="' + esc(t.topic) + '">이름 복사</button>' +
+        '<a class="go" target="_blank" rel="noopener" href="' + esc(t.server + "/" + t.topic) + '">웹에서 보기</a></div></div>';
+    }).join("") || '<div class="empty">알림 정보를 불러오는 중이에요.</div>';
+  }
+  // 지금 보일 화면: 알림 받기 / 혜택 순위 / 목록 (순위 탭에선 위 검색창 대신 순위 화면의 브랜드 입력칸을 씀)
+  function views() {
+    var al = !$("alerts").hidden;
+    $("mainview").hidden = al || tab === "rank"; $("rankview").hidden = al || tab !== "rank";
+    document.querySelector(".tabs").hidden = al; document.querySelector(".search").hidden = al;
+    // 위 검색칸: 순위 탭에선 브랜드, 다른 탭에선 검색어 (탭을 바꿀 때만 내용을 갈아 끼움)
+    var el = $("q"), mode = tab === "rank" ? "rank" : "q";
+    if (el.dataset.mode !== mode) {
+      el.dataset.mode = mode; el.value = mode === "rank" ? R.b : q;
+      el.placeholder = mode === "rank" ? "브랜드 입력 (예: 나이키, 노스페이스)" : "브랜드·지점·행사 검색 (예: 나이키, 잠실)";
+      $("clear").hidden = !el.value;
+    }
+  }
+  function showAlerts(on) {
+    $("alerts").hidden = !on; views();
+    $("bell").setAttribute("aria-pressed", on); $("bell").textContent = on ? "목록으로" : "알림 받기";
+    if (on) renderTopics();
+    window.scrollTo(0, 0);
+  }
+  $("bell").addEventListener("click", function () {
+    if ($("alerts").hidden) step("bell", function () { showAlerts(true); });
+    else undo("bell", function () { showAlerts(false); save(); });
+  });
+  $("topics").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-copy]"); if (!b) return;
+    var txt = b.dataset.copy, done = function () { b.textContent = "복사됨"; setTimeout(function () { b.textContent = "이름 복사"; }, 1500); };
+    try { navigator.clipboard.writeText(txt).then(done, function () { prompt0(b, txt); }); } catch (x) { prompt0(b, txt); }
+  });
+  function prompt0(b, txt) {  // 복사가 안 되면 이름을 선택해 둠
+    var code = b.closest(".topic").querySelector("code"), r = document.createRange();
+    r.selectNodeContents(code); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+
+  // 다른 페이지에서 뒤로 가기로 돌아온 경우에는 보던 화면 그대로
+  var nav = (window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
+  var back = nav.type === "back_forward" && history.state && history.state.sr ? history.state : null;
+  var h = (location.hash || "").slice(1), saved = null;
+  try { saved = localStorage.getItem("tab"); } catch (e) {}
+  tab = TABS.indexOf(h) >= 0 ? h : (TABS.indexOf(saved) >= 0 ? saved : "events");
+
+  // 내용(data.json)은 GitHub 저장소에서 바로 읽음 (사이트 빌드가 늦거나 실패해도 최신 내용이 보이게)
+  var gh = location.hostname.match(/^([^.]+)\.github\.io$/), repo = location.pathname.split("/")[1];
+  var DATA_URL = gh && repo ? "https://raw.githubusercontent.com/" + gh[1] + "/" + repo + "/data/data.json" : "data.json";
+  // 1순위: GitHub API (캐시 없이 방금 올린 내용). 시간당 60번 제한이라 막히면 raw 주소(최대 5분 캐시)로
+  var API_URL = gh && repo ? "https://api.github.com/repos/" + gh[1] + "/" + repo + "/contents/data.json?ref=data" : null;
+  function getJSON(url, opt) { return fetch(url, opt).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  (API_URL ? getJSON(API_URL, { cache: "no-store", headers: { Accept: "application/vnd.github.raw+json" } })
+           : Promise.reject(0))
+  .catch(function () { return getJSON(DATA_URL + "?" + Date.now()); })
+  .catch(function () { return getJSON("data.json?" + Date.now()); })
+  .catch(function () { return getJSON("../data.json?" + Date.now()); })  // 관리자 주소(하위 폴더)를 컴퓨터에서 미리 볼 때
+  .then(function (d) {
+    D = d; $("updated").textContent = d.updated.slice(5).replace("-", "/") + " 갱신";
+    initRead();
+    render();
+    if (back) restore(back);
+    else if (h === "alerts") showAlerts(true);
+  }).catch(function () {
+    $("updated").textContent = "";
+    $("list").innerHTML = '<div class="empty">내용을 불러오지 못했어요. 잠시 뒤 새로고침 해주세요.</div>';
+  });
+  render();
+})();
+</script>
+</body>
+</html>

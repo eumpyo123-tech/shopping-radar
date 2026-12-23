@@ -20,7 +20,7 @@
   --accent: #e2560b;
   --accent-soft: #fff1e7;
   --chip: #eef0f3;
-  --new: #0d7a48;
+  --new: #0d7a48; --cpn: #6b3fd1; --cpn-soft: #f1ebff;
   --hyundai: #1d6b55; --lotte: #c4122f; --shinsegae: #8a6a2f; --starfield: #5a3fb0;
   --galleria: #a07a2c; --ak: #1f5fbf;
   --kakao-bg: #fee500; --kakao-fg: #191600; --naver-bg: #03c75a; --naver-fg: #002a12;
@@ -30,14 +30,14 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #111317; --surface: #191c21; --fg: #eceef1; --muted: #a0a7b2; --faint: #6c737e; --line: #2a2f37;
-  --accent: #ff8a3d; --accent-soft: #33231a; --chip: #252930; --new: #4cc38a;
+  --accent: #ff8a3d; --accent-soft: #33231a; --chip: #252930; --new: #4cc38a; --cpn: #b49bff; --cpn-soft: #261f3a;
   --hyundai: #4fb393; --lotte: #ff5a6e; --shinsegae: #d9b25f; --starfield: #a68cff;
   --galleria: #d8b26a; --ak: #6fa2ff;
   --kakao-bg: #e8d000; --kakao-fg: #191600; --naver-bg: #05b553; --naver-fg: #00200d;
   color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #111317; --surface: #191c21; --fg: #eceef1; --muted: #a0a7b2; --faint: #6c737e; --line: #2a2f37;
-  --accent: #ff8a3d; --accent-soft: #33231a; --chip: #252930; --new: #4cc38a;
+  --accent: #ff8a3d; --accent-soft: #33231a; --chip: #252930; --new: #4cc38a; --cpn: #b49bff; --cpn-soft: #261f3a;
   --hyundai: #4fb393; --lotte: #ff5a6e; --shinsegae: #d9b25f; --starfield: #a68cff;
   --galleria: #d8b26a; --ak: #6fa2ff;
   --kakao-bg: #e8d000; --kakao-fg: #191600; --naver-bg: #05b553; --naver-fg: #00200d;
@@ -173,7 +173,7 @@ main { padding-block: 0 48px; }
 .note { margin: 0; font-size: 13px; color: var(--muted); }
 .empty { text-align: center; color: var(--muted); padding: 48px 16px; }
 .more { margin: 14px auto 0; display: block; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 22px; cursor: pointer; font-weight: 600; }
-h1 { white-space: nowrap; }
+h1 { white-space: nowrap; cursor: pointer; }
 @media (max-width: 420px) {
   h1 { font-size: 21px; }
   .tr { gap: 8px; }
@@ -182,52 +182,14 @@ h1 { white-space: nowrap; }
 }
 @media (max-width: 420px) { .sum.gift { grid-template-columns: 56px 1fr auto; } .sum.gift + .more-info { padding-left: 14px; } }
 /* 혜택 순위 탭: 브랜드를 입력하면 지점별 세일·사은 최대 %로 순위 */
-.tabs.four { grid-template-columns: repeat(4, 1fr); }
-.tabs.four .tab { font-size: 13.5px; letter-spacing: -.3px; padding-inline: 2px; }
-@media (max-width: 380px) { .tabs.four .tab { font-size: 12.5px; } .tabs.four .tab .n { display: none; } }
-.rank { padding-block: 12px 48px; display: flex; flex-direction: column; gap: 10px; }
-.rank .bq { position: relative; }
-.rank .bq input { width: 100%; padding: 10px 38px 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 16px; }
-.rank .bq input:focus { outline: none; border-color: var(--accent); }
-.rank .bq input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
-.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--chip); border-radius: 12px; padding: 4px; }
-.seg button { border: 0; background: none; padding: 8px 4px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-.rule { margin: 0 2px; font-size: 12px; color: var(--muted); }
-.rlist { display: flex; flex-direction: column; gap: 8px; }
-.rrow { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.rh { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 11px 12px; cursor: pointer; width: 100%; border: 0; background: none; text-align: left; }
-.rh:hover { background: var(--bg); }
-.rk { font: 21px/1 var(--f-display); color: var(--faint); text-align: center; }
-.rrow.top .rk { color: var(--accent); }
-.rname { min-width: 0; }
-.rname .br { font-weight: 700; font-size: 15.5px; }
-.rname .cnt { font-size: 12px; color: var(--muted); }
-.big { display: flex; gap: 5px; }
-.pill { text-align: center; min-width: 52px; border-radius: 10px; padding: 4px 6px; background: var(--chip); }
-.pill b { display: block; font: 18px/1.1 var(--f-display); }
-.pill span { font-size: 11px; color: var(--muted); }
-.pill.on { background: var(--accent-soft); }
-.pill.on b { color: var(--accent); }
-.pill.none b { color: var(--faint); font-size: 14px; }
-.revs { border-top: 1px solid var(--line); padding: 2px 12px 8px; }
-.rev { display: flex; gap: 8px; padding: 9px 2px; border-bottom: 1px dashed var(--line); font-size: 14px; text-decoration: none; color: inherit; }
-.rev:last-child { border-bottom: 0; }
-.rev:hover { background: var(--bg); }
-.rev .tg { flex: none; font-size: 11px; font-weight: 700; border-radius: 5px; padding: 2px 6px; height: fit-content; margin-top: 2px; }
-.rev .tg.sale { background: var(--accent-soft); color: var(--accent); }
-.rev .tg.gift { background: var(--chip); color: var(--new); }
-.rev .rt { min-width: 0; flex: 1; }
-.rev .rt b { font-weight: 600; }
-.rev .w { font-size: 12px; color: var(--accent); font-weight: 600; }
-.rev::after { content: "›"; color: var(--faint); align-self: center; }
+
 </style>
 </head>
 <body>
 <header>
   <div class="wrap head">
     <div class="title-row">
-      <h1>쇼핑 <span>레이더</span></h1>
+      <h1 id="logo">쇼핑 <span>레이더</span></h1>
       <div class="tr">
         <span class="updated" id="updated">불러오는 중…</span>
         <a class="help" href="guide.html">사용법</a>
@@ -238,11 +200,11 @@ h1 { white-space: nowrap; }
       <input id="q" type="search" placeholder="브랜드·지점·행사 검색 (예: 나이키, 잠실)" autocomplete="off" enterkeyhint="search">
       <button class="clear" id="clear" aria-label="검색어 지우기" hidden>×</button>
     </div>
-    <nav class="tabs four" role="tablist">
+    <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="events" id="tab-events">백화점 행사<span class="n"></span></button>
       <button class="tab" role="tab" data-tab="gifts" id="tab-gifts">사은<span class="n"></span></button>
       <button class="tab" role="tab" data-tab="nike" id="tab-nike">나이키 채널<span class="n"></span></button>
-      <button class="tab" role="tab" data-tab="rank" id="tab-rank">혜택 순위</button>
+      
     </nav>
   </div>
 </header>
@@ -271,22 +233,11 @@ h1 { white-space: nowrap; }
   <div class="list" id="list"></div>
   <button class="more" id="more" hidden>더 보기</button>
 </main>
-<section class="wrap rank" id="rankview" hidden>
-  <div class="chips" id="rchips"></div>
-  <div class="seg" id="rseg">
-    <button data-m="both">세일+사은</button><button data-m="sale">세일</button><button data-m="gift">사은</button>
-  </div>
-  <p class="rule" id="rrule"></p>
-  <div class="rlist" id="rlist"></div>
-  <button class="more" id="rmore" hidden>더 보기</button>
-  <p class="note">· 할인율은 행사 제목에 적힌 숫자예요 ("40~20%"는 최대 40%). %가 없는 세일과 여러 브랜드가 같이 하는 세일(예: ABC마트 최대 70%)은 건수에만 들어가요.<br>
-  · "합산" 사은은 여러 브랜드 구매액을 합쳐 받는 사은이에요. "포함될 수 있음"·증정 제외 사은과 다른 라인(예: 나이키골프·나이키키즈)은 순위 점수에 넣지 않아요.<br>
-  · 참여 브랜드 목록은 롯데·AK 행사만 확인돼요. 세일은 일부 품목만 해당될 수 있으니 결제 전 매장에 확인하세요.</p>
-</section>
+
 <script>
 (function () {
   var D = { nike: [], events: [] };
-  var TABS = ["events", "gifts", "nike", "rank"];
+  var TABS = ["events", "gifts", "nike"];
   var CHAINS = ["현대", "현대아울렛", "롯데", "롯데아울렛", "신세계", "신세계아울렛", "갤러리아", "AK", "스타필드"];
   var tab = "events", q = "", shown = 60, PAGE = 60, open = {};
   function noFilter() { return { events: { chain: "전체", kind: "전체", branch: "", newonly: false },
@@ -490,130 +441,7 @@ h1 { white-space: nowrap; }
     return h + '</div>';
   }
 
-  // ── 혜택 순위 탭: 입력한 브랜드의 세일·사은을 지점별로 모아 최대 %로 순위 ──
-  var R = { b: "나이키", m: "both", open: {}, shown: 30 };
-  // 새로고침하면 브랜드는 기본(나이키), 보기는 세일+사은으로 (2026.12.24 요청)
-  function saveRank() { try { localStorage.setItem("rank", JSON.stringify({ b: R.b, m: R.m })); } catch (e) {} }
-  var ALIAS = { NIKE: "나이키", ADIDAS: "아디다스", NEWBALANCE: "뉴발란스", 뉴발: "뉴발란스", NB: "뉴발란스", NORTHFACE: "노스페이스", THENORTHFACE: "노스페이스" };
-  var PCT = /(\d+(?:\.\d+)?)(?:\s*[~∼-]\s*(\d+(?:\.\d+)?))?\s*%/g;
-  function maxPct(s) {
-    var m, v = null; PCT.lastIndex = 0;
-    while ((m = PCT.exec(s))) { [m[1], m[2]].forEach(function (x) { if (x) v = Math.max(v || 0, parseFloat(x)); }); }
-    return v;
-  }
-  // 금액형 사은(예: "20/40/60/100만원 이상 구매시 1/2/3/5만R")을 %로: 가장 높은 구간 기준 (5만/100만 = 5%)
-  function amtNums(s, unit) { return s.split("/").map(function (x) { return parseFloat(x) * (unit === "천" ? 0.1 : 1); }).filter(function (x) { return x > 0; }); }
-  function giftPct(s) {
-    var m = /([\d.]+(?:\s*\/\s*[\d.]+)*)\s*만\s*원?\s*(?:이상|↑)/.exec(s);
-    if (!m) return null;
-    var spend = amtNums(m[1].replace(/\s/g, ""), "만"), rest = s.slice(m.index + m[0].length);
-    var r = /([\d.]+(?:\s*\/\s*[\d.]+)*)\s*(만|천)/.exec(rest);
-    if (!r || !spend.length) return null;
-    var got = amtNums(r[1].replace(/\s/g, ""), r[2]);
-    if (!got.length) return null;
-    var p = Math.max.apply(null, got) / Math.max.apply(null, spend) * 100;
-    return p >= 0.3 && p <= 30 ? Math.round(p * 10) / 10 : null;
-  }
-  // 제목에서 브랜드 찾기: 'own' = 그 브랜드 행사, 'line' = 붙은 다른 라인(나이키골프·나이키키즈 등)만 있음
-  function titleHit(t, bn) {
-    var re = new RegExp(bn.split("").map(function (c) { return c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("\\s*"), "gi"), m, line = null;
-    while ((m = re.exec(t))) {
-      var nx = t.charAt(m.index + m[0].length);
-      if (/[가-힣A-Za-z]/.test(nx)) { line = line || t.slice(m.index, m.index + m[0].length) + (t.slice(m.index + m[0].length).match(/^[가-힣A-Za-z]+/) || [""])[0]; continue; }
-      return { k: "own" };
-    }
-    return line ? { k: "line", n: line } : null;
-  }
-  // 나이키 직영(팩토리) 아울렛: 사용자가 보는 세일 정보와 달라서 순위에서 뺌 (다른 탭에는 그대로 나옴)
-  var RANK_SKIP = ["현대아울렛|SPACE1 아울렛", "현대아울렛|김포 아울렛", "현대아울렛|가산 아울렛", "현대아울렛|송도 아울렛", "현대아울렛|대전 아울렛",
-    "롯데아울렛|파주 아울렛", "롯데아울렛|기흥 아울렛", "롯데아울렛|김해 아울렛", "롯데아울렛|이천 아울렛", "롯데아울렛|청주 아울렛", "롯데아울렛|이시아폴리스 아울렛",
-    "신세계아울렛|파주", "신세계아울렛|여주", "신세계아울렛|시흥", "신세계아울렛|부산"];
-  function rankEvents(bn) {
-    var sp = sportOf(bn), out = {};
-    D.events.forEach(function (e) {
-      var k = e.kind === "사은" ? "gift" : e.kind === "세일·혜택" ? "sale" : null;
-      if (!k) return;
-      var why = null, th = titleHit(e.t, bn), names = [];
-      if (th) why = th.k === "own" ? { k: "own" } : { k: "line", n: th.n };
-      else {
-        (e.pb || []).forEach(function (b) { if (norm(b).indexOf(bn) >= 0) names.push(b); });
-        if (names.length) why = names.some(function (b) { return norm(b) === bn; }) ? { k: "join" } : { k: "line", n: names.join(", ") };
-        else if (e.sp && k === "gift" && sp.length) why = { k: "maybe" };
-      }
-      if (!why) return;
-      var p = maxPct(e.t + " " + (e.rate || "")), pa = false;
-      if (p == null && k === "gift") { p = giftPct(e.t + " " + (e.rate || "")); pa = p != null; }
-      e.w.forEach(function (x) {
-        var note = "";
-        Object.keys((e.gr || {})[x.n] || {}).forEach(function (b) { var y = norm(b); if (y.indexOf(bn) >= 0 || bn.indexOf(y) >= 0) note = b + " " + e.gr[x.n][b]; });
-        var key = e.chain + "|" + x.n;
-        if (RANK_SKIP.indexOf(key) >= 0) return;
-        (out[key] = out[key] || []).push({ e: e, k: k, why: why, p: p, pa: pa, note: note, u: x.u });
-      });
-    });
-    return out;
-  }
-  function scored(r) {
-    if (r.p == null || /제외/.test(r.note)) return false;
-    return r.k === "sale" ? r.why.k === "own" : r.why.k === "own" || r.why.k === "join";
-  }
-  function rankRows() {
-    var bn = norm(R.b); bn = norm(ALIAS[bn] || bn);
-    if (bn.length < 2) return null;
-    var all = rankEvents(bn), list = [];
-    Object.keys(all).forEach(function (key) {
-      var evs = all[key].filter(function (r) { return R.m === "both" || r.k === R.m; });
-      if (!evs.length) return;
-      var c = { sale: 0, gift: 0, sp: null, gp: null, own: false };
-      evs.forEach(function (r) {
-        c[r.k]++;
-        if (!scored(r)) return;
-        if (r.k === "sale") c.sp = Math.max(c.sp || 0, r.p);
-        else { c.gp = Math.max(c.gp || 0, r.p); if (r.why.k === "own") c.own = true; }
-      });
-      var sc = R.m === "sale" ? (c.sp || 0) : R.m === "gift" ? (c.gp || 0) + (c.own ? .01 : 0) : (c.sp || 0) + (c.gp || 0);
-      var p = key.split("|");
-      list.push({ key: key, chain: p[0], br: p[1], evs: evs, c: c, sc: sc });
-    });
-    return list.sort(function (a, b) { return b.sc - a.sc || b.evs.length - a.evs.length || a.key.localeCompare(b.key, "ko"); });
-  }
-  var RULE = { both: "세일 최대 % + 사은 최대 %가 큰 순서 · 같으면 행사가 많은 순서",
-    sale: "세일 최대 %가 큰 순서 · 같으면 세일이 많은 순서", gift: "사은 최대 %가 큰 순서 (브랜드 단독 사은 먼저) · 같으면 사은이 많은 순서" };
-  function pill(l, v, on) { return '<div class="pill ' + (v == null ? "none" : on ? "on" : "") + '"><b>' + (v == null ? "—" : v + "%") + '</b><span>' + l + '</span></div>'; }
-  function renderRank() {
-    var bn0 = norm(R.b), bname = ALIAS[bn0] || R.b.trim();
-    $("rchips").innerHTML = ["나이키", "아디다스", "뉴발란스"].map(function (b) {
-      return '<button class="fchip" data-rb="' + b + '" aria-pressed="' + (norm(bname) === norm(b)) + '">' + b + '</button>'; }).join("");
-    [].forEach.call($("rseg").children, function (x) { x.setAttribute("aria-pressed", x.dataset.m === R.m); });
-    $("rrule").textContent = "순위 기준: " + RULE[R.m];
-    var list = rankRows();
-    $("rmore").hidden = !list || list.length <= R.shown;
-    if (!list) { $("rlist").innerHTML = '<div class="empty">브랜드 이름을 2글자 이상 입력하세요.</div>'; return; }
-    if (!list.length) { $("rlist").innerHTML = '<div class="empty">\'' + esc(bname) + '\' 세일·사은이 있는 지점이 없어요.</div>'; return; }
-    $("rlist").innerHTML = list.slice(0, R.shown).map(function (r, i) {
-      var c = r.c, cnt = [], isOpen = !!R.open[r.key];
-      if (c.sale) cnt.push("세일 " + c.sale + "건"); if (c.gift) cnt.push("사은 " + c.gift + "건");
-      var big = R.m === "sale" ? pill("세일", c.sp, true) : R.m === "gift" ? pill("사은", c.gp, true) : pill("세일", c.sp, c.sp != null) + pill("사은", c.gp, c.gp != null);
-      var h = '<div class="rrow' + (i < 3 && r.sc > 0 ? ' top' : '') + '"><button class="rh" data-rk="' + esc(r.key) + '" aria-expanded="' + isOpen + '">' +
-        '<span class="rk">' + (i + 1) + '</span><div class="rname"><div class="where"><span class="dot ' + esc(r.chain) + '"></span><span class="chain">' + esc(r.chain) + '</span></div>' +
-        '<div class="br">' + esc(r.br) + '</div><div class="cnt">' + cnt.join(" · ") + (isOpen ? '' : ' · 눌러서 보기') + '</div></div><div class="big">' + big + '</div></button>';
-      if (isOpen) {
-        h += '<div class="revs">' + r.evs.slice().sort(function (a, b) {
-          return (a.k === b.k ? 0 : a.k === "sale" ? -1 : 1) || (scored(b) ? 1 : 0) - (scored(a) ? 1 : 0) || (b.p || 0) - (a.p || 0); }).map(function (x) {
-          var w = x.why.k === "join" ? (x.k === "gift" ? "합산 사은 (" + bname + " 참여)" : bname + " 참여 행사 · 할인율은 전체 기준이라 순위에 안 넣음")
-            : x.why.k === "line" ? x.why.n + " 행사 · 순위에 안 넣음" : x.why.k === "maybe" ? "스포츠 사은 · " + bname + " 포함될 수 있음" : "";
-          if (x.pa) w = (w ? w + " · " : "") + "금액형 사은 · 가장 높은 구간 기준 약 " + x.p + "%";
-          if (x.note) w = (w ? w + " · " : "") + "증정 기준: " + x.note;
-          var e = x.e;
-          return '<a class="rev" target="_blank" rel="noopener" href="' + esc(link(x.u)) + '"><span class="tg ' + x.k + '">' + (x.k === "sale" ? "세일" : "사은") + '</span>' +
-            '<div class="rt"><b>' + esc(e.t) + '</b>' + (e.k && x.k === "gift" && e.rate && !/%/.test(e.t) ? ' <span class="sub">' + esc(e.rate) + '</span>' : '') +
-            '<div class="sub">' + esc(e.p || "기간 정보 없음") + (e.card ? ' · ' + esc(e.card) : '') + '</div>' +
-            (w ? '<div class="w">' + esc(w) + '</div>' : '') + '</div></a>';
-        }).join("") + '</div>';
-      }
-      return h + '</div>';
-    }).join("");
-  }
+  
 
   function itemHTML(it, i) {
     var id = tab + i, isOpen = !!open[it.k || it.u], nw = isNew(it), h;
@@ -721,9 +549,9 @@ h1 { white-space: nowrap; }
       var t = $("tab-" + n); t.setAttribute("aria-selected", n === tab);
       t.querySelector(".n").textContent = rows(n).length;
     });
-    $("tab-rank").setAttribute("aria-selected", tab === "rank");
+    
     views();
-    if (tab === "rank") { renderRank(); return; }
+    
     renderBar();
     var list = rows(tab);
     $("count").innerHTML = filterText() + list.length + "건";
@@ -809,31 +637,16 @@ h1 { white-space: nowrap; }
     toggle(open, b.dataset.id, "o|");
   });
   $("more").addEventListener("click", function () { last = null; shown += PAGE; render(); });
-  // 혜택 순위 탭
-  $("rchips").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-rb]"); if (!b) return;
-    R.b = b.dataset.rb; R.open = {}; R.shown = 30; saveRank(); $("q").value = R.b; $("clear").hidden = false; renderRank();
-  });
-  $("rseg").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-m]"); if (!b) return;
-    R.m = b.dataset.m; R.shown = 30; saveRank(); renderRank();
-  });
-  $("rlist").addEventListener("click", function (e) {
-    var b = e.target.closest(".rh"); if (!b) return;
-    R.open[b.dataset.rk] = !R.open[b.dataset.rk]; renderRank();
-  });
-  $("rmore").addEventListener("click", function () { R.shown += 30; renderRank(); });
+  $("logo").addEventListener("click", function () { location.reload(); });  // 왼쪽 위 이름 누르면 새로고침
+  
   var timer;
   $("q").addEventListener("input", function (e) {
-    if (tab === "rank") {  // 혜택 순위 탭에선 같은 검색칸이 브랜드 입력칸 (검색어와 따로 기억)
-      R.b = e.target.value; R.open = {}; R.shown = 30; $("clear").hidden = !R.b; saveRank();
-      clearTimeout(timer); timer = setTimeout(renderRank, 150); return;
-    }
+    
     last = null; q = e.target.value; $("clear").hidden = !q; shown = PAGE;
     clearTimeout(timer); timer = setTimeout(render, 120);
   });
   $("clear").addEventListener("click", function () {
-    if (tab === "rank") { R.b = ""; R.open = {}; saveRank(); $("q").value = ""; this.hidden = true; renderRank(); $("q").focus(); return; }
+    
     last = null; q = ""; $("q").value = ""; this.hidden = true; render(); $("q").focus(); });
 
   // 알림 받기 화면
@@ -850,12 +663,12 @@ h1 { white-space: nowrap; }
   // 지금 보일 화면: 알림 받기 / 혜택 순위 / 목록 (순위 탭에선 위 검색창 대신 순위 화면의 브랜드 입력칸을 씀)
   function views() {
     var al = !$("alerts").hidden;
-    $("mainview").hidden = al || tab === "rank"; $("rankview").hidden = al || tab !== "rank";
+    $("mainview").hidden = al || tab === "rank"; 
     document.querySelector(".tabs").hidden = al; document.querySelector(".search").hidden = al;
     // 위 검색칸: 순위 탭에선 브랜드, 다른 탭에선 검색어 (탭을 바꿀 때만 내용을 갈아 끼움)
     var el = $("q"), mode = tab === "rank" ? "rank" : "q";
     if (el.dataset.mode !== mode) {
-      el.dataset.mode = mode; el.value = mode === "rank" ? R.b : q;
+      el.dataset.mode = mode; el.value = q;
       el.placeholder = mode === "rank" ? "브랜드 입력 (예: 나이키, 노스페이스)" : "브랜드·지점·행사 검색 (예: 나이키, 잠실)";
       $("clear").hidden = !el.value;
     }
@@ -896,7 +709,8 @@ h1 { white-space: nowrap; }
   (API_URL ? getJSON(API_URL, { cache: "no-store", headers: { Accept: "application/vnd.github.raw+json" } })
            : Promise.reject(0))
   .catch(function () { return getJSON(DATA_URL + "?" + Date.now()); })
-  .catch(function () { return fetch("data.json?" + Date.now()).then(function (r) { return r.json(); }); })
+  .catch(function () { return getJSON("data.json?" + Date.now()); })
+  .catch(function () { return getJSON("../data.json?" + Date.now()); })  // 관리자 주소(하위 폴더)를 컴퓨터에서 미리 볼 때
   .then(function (d) {
     D = d; $("updated").textContent = d.updated.slice(5).replace("-", "/") + " 갱신";
     initRead();
