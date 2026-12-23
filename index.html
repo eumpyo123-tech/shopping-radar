@@ -272,10 +272,6 @@ h1 { white-space: nowrap; }
   <button class="more" id="more" hidden>더 보기</button>
 </main>
 <section class="wrap rank" id="rankview" hidden>
-  <div class="bq">
-    <input id="rq" type="search" placeholder="브랜드 입력 (예: 나이키, 노스페이스)" autocomplete="off" enterkeyhint="search">
-    <button class="clear" id="rclear" aria-label="브랜드 지우기" hidden>×</button>
-  </div>
   <div class="chips" id="rchips"></div>
   <div class="seg" id="rseg">
     <button data-m="both">세일+사은</button><button data-m="sale">세일</button><button data-m="gift">사은</button>
@@ -515,6 +511,10 @@ h1 { white-space: nowrap; }
     }
     return line ? { k: "line", n: line } : null;
   }
+  // 나이키 직영(팩토리) 아울렛: 사용자가 보는 세일 정보와 달라서 순위에서 뺌 (다른 탭에는 그대로 나옴)
+  var RANK_SKIP = ["현대아울렛|SPACE1 아울렛", "현대아울렛|김포 아울렛", "현대아울렛|가산 아울렛", "현대아울렛|송도 아울렛", "현대아울렛|대전 아울렛",
+    "롯데아울렛|파주 아울렛", "롯데아울렛|기흥 아울렛", "롯데아울렛|김해 아울렛", "롯데아울렛|이천 아울렛", "롯데아울렛|청주 아울렛", "롯데아울렛|이시아폴리스 아울렛",
+    "신세계아울렛|파주", "신세계아울렛|여주", "신세계아울렛|시흥", "신세계아울렛|부산"];
   function rankEvents(bn) {
     var sp = sportOf(bn), out = {};
     D.events.forEach(function (e) {
@@ -533,6 +533,7 @@ h1 { white-space: nowrap; }
         var note = "";
         Object.keys((e.gr || {})[x.n] || {}).forEach(function (b) { var y = norm(b); if (y.indexOf(bn) >= 0 || bn.indexOf(y) >= 0) note = b + " " + e.gr[x.n][b]; });
         var key = e.chain + "|" + x.n;
+        if (RANK_SKIP.indexOf(key) >= 0) return;
         (out[key] = out[key] || []).push({ e: e, k: k, why: why, p: p, note: note, u: x.u });
       });
     });
@@ -566,7 +567,6 @@ h1 { white-space: nowrap; }
     sale: "세일 최대 %가 큰 순서 · 같으면 세일이 많은 순서", gift: "사은 최대 %가 큰 순서 (브랜드 단독 사은 먼저) · 같으면 사은이 많은 순서" };
   function pill(l, v, on) { return '<div class="pill ' + (v == null ? "none" : on ? "on" : "") + '"><b>' + (v == null ? "—" : v + "%") + '</b><span>' + l + '</span></div>'; }
   function renderRank() {
-    $("rq").value = R.b; $("rclear").hidden = !R.b;
     var bn0 = norm(R.b), bname = ALIAS[bn0] || R.b.trim();
     $("rchips").innerHTML = ["나이키", "아디다스", "뉴발란스"].map(function (b) {
       return '<button class="fchip" data-rb="' + b + '" aria-pressed="' + (norm(bname) === norm(b)) + '">' + b + '</button>'; }).join("");
@@ -741,7 +741,7 @@ h1 { white-space: nowrap; }
   function restore(s) {
     clearTimeout(timer);
     tab = s.tab; q = s.q; shown = s.shown; F = JSON.parse(JSON.stringify(s.F)); open = opened(s.open); giftOpen = opened(s.gift); last = s.last;
-    $("q").value = q; $("clear").hidden = !q;
+    $("q").value = q; $("clear").hidden = !q; delete $("q").dataset.mode;
     try { localStorage.setItem("tab", tab); } catch (e) {}
     showAlerts(s.alerts); render(); window.scrollTo(0, s.y);
   }
@@ -795,15 +795,9 @@ h1 { white-space: nowrap; }
   });
   $("more").addEventListener("click", function () { last = null; shown += PAGE; render(); });
   // 혜택 순위 탭
-  var rtimer;
-  $("rq").addEventListener("input", function (e) {
-    R.b = e.target.value; R.open = {}; R.shown = 30; $("rclear").hidden = !R.b; saveRank();
-    clearTimeout(rtimer); rtimer = setTimeout(renderRank, 150);
-  });
-  $("rclear").addEventListener("click", function () { R.b = ""; R.open = {}; saveRank(); renderRank(); $("rq").focus(); });
   $("rchips").addEventListener("click", function (e) {
     var b = e.target.closest("[data-rb]"); if (!b) return;
-    R.b = b.dataset.rb; R.open = {}; R.shown = 30; saveRank(); renderRank();
+    R.b = b.dataset.rb; R.open = {}; R.shown = 30; saveRank(); $("q").value = R.b; $("clear").hidden = false; renderRank();
   });
   $("rseg").addEventListener("click", function (e) {
     var b = e.target.closest("[data-m]"); if (!b) return;
@@ -816,10 +810,16 @@ h1 { white-space: nowrap; }
   $("rmore").addEventListener("click", function () { R.shown += 30; renderRank(); });
   var timer;
   $("q").addEventListener("input", function (e) {
+    if (tab === "rank") {  // 혜택 순위 탭에선 같은 검색칸이 브랜드 입력칸 (검색어와 따로 기억)
+      R.b = e.target.value; R.open = {}; R.shown = 30; $("clear").hidden = !R.b; saveRank();
+      clearTimeout(timer); timer = setTimeout(renderRank, 150); return;
+    }
     last = null; q = e.target.value; $("clear").hidden = !q; shown = PAGE;
     clearTimeout(timer); timer = setTimeout(render, 120);
   });
-  $("clear").addEventListener("click", function () { last = null; q = ""; $("q").value = ""; this.hidden = true; render(); $("q").focus(); });
+  $("clear").addEventListener("click", function () {
+    if (tab === "rank") { R.b = ""; R.open = {}; saveRank(); $("q").value = ""; this.hidden = true; renderRank(); $("q").focus(); return; }
+    last = null; q = ""; $("q").value = ""; this.hidden = true; render(); $("q").focus(); });
 
   // 알림 받기 화면
   function renderTopics() {
@@ -836,7 +836,14 @@ h1 { white-space: nowrap; }
   function views() {
     var al = !$("alerts").hidden;
     $("mainview").hidden = al || tab === "rank"; $("rankview").hidden = al || tab !== "rank";
-    document.querySelector(".tabs").hidden = al; document.querySelector(".search").hidden = al || tab === "rank";
+    document.querySelector(".tabs").hidden = al; document.querySelector(".search").hidden = al;
+    // 위 검색칸: 순위 탭에선 브랜드, 다른 탭에선 검색어 (탭을 바꿀 때만 내용을 갈아 끼움)
+    var el = $("q"), mode = tab === "rank" ? "rank" : "q";
+    if (el.dataset.mode !== mode) {
+      el.dataset.mode = mode; el.value = mode === "rank" ? R.b : q;
+      el.placeholder = mode === "rank" ? "브랜드 입력 (예: 나이키, 노스페이스)" : "브랜드·지점·행사 검색 (예: 나이키, 잠실)";
+      $("clear").hidden = !el.value;
+    }
   }
   function showAlerts(on) {
     $("alerts").hidden = !on; views();
