@@ -547,13 +547,11 @@ h1 { white-space: nowrap; cursor: pointer; }
     D.events.forEach(function (e) {
       var k = e.kind === "사은" ? "gift" : e.kind === "세일·혜택" ? "sale" : null;
       if (!k) return;
-      var why = null, th = titleHit(e.t, bn), names = [];
-      if (th) why = th.k === "own" ? { k: "own" } : { k: "line", n: th.n };
-      else {
-        (e.pb || []).forEach(function (b) { if (norm(b).indexOf(bn) >= 0) names.push(b); });
-        if (names.length) why = names.some(function (b) { return norm(b) === bn; }) ? { k: "join" } : { k: "line", n: names.join(", ") };
-        else if (e.sp && k === "gift" && sp.length) why = { k: "maybe" };
-      }
+      // 브랜드 이름이 정확히 같은 행사만 (나이키골프·나이키키즈·나이키스윔 같은 라인은 뺌)
+      var why = null, th = titleHit(e.t, bn), lineHit = th && th.k === "line";
+      if (th && th.k === "own") why = { k: "own" };
+      else if ((e.pb || []).some(function (b) { return norm(b) === bn; })) why = { k: "join" };
+      else if (!lineHit && !(e.pb || []).some(function (b) { return norm(b).indexOf(bn) >= 0; }) && e.sp && k === "gift" && sp.length) why = { k: "maybe" };
       if (!why) return;
       var p = maxPct(e.t + " " + (e.rate || "")), pa = false;
       if (p == null && k === "gift") { p = giftPct(e.t + " " + (e.rate || "")); pa = p != null; }
@@ -585,7 +583,7 @@ h1 { white-space: nowrap; cursor: pointer; }
       var evs = all[key].filter(function (r) {
         if (R.m !== "both" && r.k !== R.m) return false;
         // 모든 백화점 공통: %로 못 바꾸는 사은품, %가 없는 금액 할인(○만원 할인·할인쿠폰) → 순위 대신 위쪽 칸
-        if (r.k === "gift" && r.p == null) { extra.push({ r: r, chain: p0[0], br: p0[1] }); return false; }
+        if (r.k === "gift" && r.p == null) { if (r.why.k !== "maybe") extra.push({ r: r, chain: p0[0], br: p0[1] }); return false; }
         if (r.k === "sale" && r.p == null && AMT_OFF.test(r.e.t)) { extra.push({ r: r, amt: 1, chain: p0[0], br: p0[1] }); return false; }
         return true;
       });
