@@ -551,7 +551,11 @@ h1 { white-space: nowrap; cursor: pointer; }
       var why = null, th = titleHit(e.t, bn), lineHit = th && th.k === "line";
       if (th && th.k === "own") why = { k: "own" };
       else if ((e.pb || []).some(function (b) { return norm(b) === bn; })) why = { k: "join" };
-      else if (!lineHit && !(e.pb || []).some(function (b) { return norm(b).indexOf(bn) >= 0; }) && e.sp && k === "gift" && sp.length) why = { k: "maybe" };
+      // '제외브랜드' 목록이 있는 사은: 목록에 있으면 빼고, 없으면 같은 상품군(스포츠 등) 브랜드는 포함으로 봄
+      var xb = e.xb || [];
+      if (xb.some(function (b) { return norm(b) === bn; })) return;
+      if (!why && xb.length && k === "gift" && (e.all || (sp.length && /스포츠/.test(e.t)))) why = { k: "join", x: 1 };
+      else if (!why && !lineHit && !(e.pb || []).some(function (b) { return norm(b).indexOf(bn) >= 0; }) && e.sp && k === "gift" && sp.length) why = { k: "maybe" };
       if (!why) return;
       var p = maxPct(e.t + " " + (e.rate || "")), pa = false;
       if (p == null && k === "gift") { p = giftPct(e.t + " " + (e.rate || "")); pa = p != null; }
@@ -654,7 +658,7 @@ h1 { white-space: nowrap; cursor: pointer; }
       if (isOpen) {
         h += '<div class="revs">' + r.evs.slice().sort(function (a, b) {
           return (a.k === b.k ? 0 : a.k === "sale" ? -1 : 1) || (scored(b) ? 1 : 0) - (scored(a) ? 1 : 0) || (b.p || 0) - (a.p || 0); }).map(function (x) {
-          var w = x.why.k === "join" ? (x.k === "gift" ? "합산 사은 (" + bname + " 참여)" : bname + " 참여 행사 · 할인율은 전체 기준이라 순위에 안 넣음")
+          var w = x.why.x ? "합산 사은 (제외 브랜드 목록에 " + bname + " 없음)" : x.why.k === "join" ? (x.k === "gift" ? "합산 사은 (" + bname + " 참여)" : bname + " 참여 행사 · 할인율은 전체 기준이라 순위에 안 넣음")
             : x.why.k === "line" ? x.why.n + " 행사 · 순위에 안 넣음" : x.why.k === "maybe" ? "스포츠 사은 · " + bname + " 포함될 수 있음" : "";
           if (x.pa) w = (w ? w + " · " : "") + "금액형 사은 · 가장 높은 구간 기준 약 " + x.p + "%";
           if (x.note) w = (w ? w + " · " : "") + "증정 기준: " + x.note;
