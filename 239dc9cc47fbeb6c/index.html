@@ -118,6 +118,7 @@ main { padding-block: 0 48px; }
 .tag.src { flex-shrink: 0; background: var(--kakao-bg); color: var(--kakao-fg); }
 .tag.src.naver { background: var(--naver-bg); color: var(--naver-fg); }
 .tag.팝업 { background: var(--accent-soft); color: var(--accent); }
+.tag.soon { background: var(--chip); color: var(--fg); border: 1px dashed var(--muted); padding: 0 6px; margin-right: 4px; }
 .tag.new { background: none; color: var(--new); padding: 0; }
 .t { font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -211,6 +212,8 @@ h1 { white-space: nowrap; cursor: pointer; }
 .pill span { font-size: 11px; color: var(--muted); }
 .pill.on { background: var(--accent-soft); }
 .pill.on b { color: var(--accent); }
+.pill.plan { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.pill.plan b { color: var(--muted); }
 .pill.none b { color: var(--faint); font-size: 14px; }
 .revs { border-top: 1px solid var(--line); padding: 2px 12px 8px; }
 .rev { display: flex; gap: 8px; padding: 9px 2px; border-bottom: 1px dashed var(--line); font-size: 14px; text-decoration: none; color: inherit; }
@@ -292,6 +295,7 @@ h1 { white-space: nowrap; cursor: pointer; }
   <button class="more" id="rmore" hidden>더 보기</button>
   <p class="note">· 할인율은 행사 제목에 적힌 숫자예요 ("40~20%"는 최대 40%). %가 없는 세일과 여러 브랜드가 같이 하는 세일(예: ABC마트 최대 70%)은 건수에만 들어가요.<br>
   · %로 바꿀 수 없는 사은품(파우치·양말 증정 등)과 신세계 FIT 금액할인권은 순위 대신 위쪽 <b>할인권·사은품</b> 칸에 모아요. 할인권은 신백멤버스 전용이고 최소 결제금액은 앱에서 다운받아야 보여요.<br>
+  · 아직 시작 전인 행사는 <b>예정</b>으로 표시해요. 진행 중인 %가 있으면 그걸로 순위를 매기고, 없을 때만 예정인 %를 써요 (회색 숫자, 아래에 시작일).<br>
   · "합산" 사은은 여러 브랜드 구매액을 합쳐 받는 사은이에요. "포함될 수 있음"·증정 제외 사은과 다른 라인(예: 나이키골프·나이키키즈)은 순위 점수에 넣지 않아요.<br>
   · 참여 브랜드 목록은 롯데·AK 행사만 확인돼요. 세일은 일부 품목만 해당될 수 있으니 결제 전 매장에 확인하세요.</p>
 </section>
@@ -335,6 +339,14 @@ h1 { white-space: nowrap; cursor: pointer; }
     return s.replace(re, '<span class="hit">$1</span>');
   }
   function isNew(it) { return tab === "nike" ? Date.now() - it.ts < DAY : it.new && Date.now() - it.new * 1000 < DAY; }
+  // 아직 시작 전인 행사(it.s = 시작일 "2027-01-02"): 시작일이 되면 저절로 표시가 없어짐
+  function soon(it) {
+    if (!it.s) return "";
+    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return it.s > d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) ? it.s : "";
+  }
+  function md(s) { return +s.slice(5, 7) + "/" + +s.slice(8, 10); }
+  function soonTag(it) { var s = soon(it); return s ? '<span class="tag soon">예정 · ' + md(s) + ' 시작</span>' : ''; }
   function hay(it) {
     return it._h || (it._h = norm([it.ch, it.t, it.b, it.chain, it.kind, it.rate, it.card,
       (it.pb || []).join(" "), (it.w || []).map(function (x) { return x.n; }).join(" ")].join(" ")));
@@ -479,7 +491,7 @@ h1 { white-space: nowrap; cursor: pointer; }
       else if (sp.length) why = "스포츠 사은 · " + sp.join(", ") + " 포함될 수 있음";
       if (why) out.push({ g: g, why: why + (gn.length ? " · 증정 기준: " + gn.join(" / ") : "") });
     });
-    out.sort(function (a, b) { return (a.g.all ? 1 : 0) - (b.g.all ? 1 : 0); });
+    out.sort(function (a, b) { return (soon(a.g) ? 1 : 0) - (soon(b.g) ? 1 : 0) || (a.g.all ? 1 : 0) - (b.g.all ? 1 : 0); });
     return { list: out, brands: brands, total: total, br: br, bw: bw, nq: nq };
   }
   function relatedHTML(it) {
@@ -494,7 +506,7 @@ h1 { white-space: nowrap; cursor: pointer; }
       return '<a class="rg" target="_blank" rel="noopener" href="' + esc(link(gb[0].u)) + '">' +
         '<div class="rate' + (/%/.test(g.rate) ? '' : ' text') + '">' + esc(g.rate) + '</div>' +
         '<div class="t">' + esc(g.t) + '</div>' +
-        '<div class="sub">' + esc(gb.map(function (y) { return y.n; }).join("·")) + (g.p ? ' · ' + esc(g.p) : '') + (g.card ? ' · ' + esc(g.card) : '') + '</div>' +
+        '<div class="sub">' + soonTag(g) + esc(gb.map(function (y) { return y.n; }).join("·")) + (g.p ? ' · ' + esc(g.p) : '') + (g.card ? ' · ' + esc(g.card) : '') + '</div>' +
         '<div class="hitb">' + esc(x.why) + '</div></a>';
     }).join("");
     if (r.total) h += '<div class="links">' +
@@ -529,10 +541,12 @@ h1 { white-space: nowrap; cursor: pointer; }
     return p >= 0.3 && p <= 30 ? Math.round(p * 10) / 10 : null;
   }
   // 제목에서 브랜드 찾기: 'own' = 그 브랜드 행사, 'line' = 붙은 다른 라인(나이키골프·나이키키즈 등)만 있음
+  var LINE = /^\s*(골프(?!화)|키즈|스윔|주니어|GOLF|KIDS|SWIM)/i;  // 띄어 쓴 '나이키 키즈'도 다른 라인
   function titleHit(t, bn) {
     var re = new RegExp(bn.split("").map(function (c) { return c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("\\s*"), "gi"), m, line = null;
     while ((m = re.exec(t))) {
-      var nx = t.charAt(m.index + m[0].length);
+      var nx = t.charAt(m.index + m[0].length), ln = LINE.exec(t.slice(m.index + m[0].length));
+      if (ln) { line = line || m[0] + ln[0]; continue; }
       if (/[가-힣A-Za-z]/.test(nx)) { line = line || t.slice(m.index, m.index + m[0].length) + (t.slice(m.index + m[0].length).match(/^[가-힣A-Za-z]+/) || [""])[0]; continue; }
       return { k: "own" };
     }
@@ -548,6 +562,7 @@ h1 { white-space: nowrap; cursor: pointer; }
       var k = e.kind === "사은" ? "gift" : e.kind === "세일·혜택" ? "sale" : null;
       if (!k) return;
       // 브랜드 이름이 정확히 같은 행사만 (나이키골프·나이키키즈·나이키스윔 같은 라인은 뺌)
+      if (e.fit && !(e.pb || []).some(function (b) { return norm(b) === bn; })) return;  // FIT 은 브랜드를 정확히 앎
       var why = null, th = titleHit(e.t, bn), lineHit = th && th.k === "line";
       if (th && th.k === "own") why = { k: "own" };
       else if ((e.pb || []).some(function (b) { return norm(b) === bn; })) why = { k: "join" };
@@ -580,6 +595,8 @@ h1 { white-space: nowrap; cursor: pointer; }
     // FIT 금액할인권 (최소 결제금액을 몰라 순위 대신 위쪽 칸)
     (D.cpn || []).forEach(function (c) {
       var y = norm(c.b);
+      var m = /^(\d{4})\.(\d\d)\.(\d\d)/.exec(c.p || ""); if (m) c.s = m[1] + "-" + m[2] + "-" + m[3];
+      if (y.indexOf(bn) === 0 && LINE.test(y.slice(bn.length))) return;
       if (y.indexOf(bn) >= 0 || bn.indexOf(y) >= 0) extra.push({ cpn: c, chain: "신세계", br: c.n });
     });
     Object.keys(all).forEach(function (key) {
@@ -592,10 +609,15 @@ h1 { white-space: nowrap; cursor: pointer; }
         return true;
       });
       if (!evs.length) return;
-      var c = { sale: 0, gift: 0, sp: null, gp: null, own: false };
+      var c = { sale: 0, gift: 0, soon: 0, sp: null, gp: null, own: false, ss: "", gs: "" };
+      // 진행 중인 %가 있으면 그걸로, 없을 때만 예정인 %로 점수를 냄
+      var has = {}, soonP = {};
+      evs.forEach(function (r) { if (scored(r) && !soon(r.e)) has[r.k] = 1; });
       evs.forEach(function (r) {
-        c[r.k]++;
-        if (!scored(r)) return;
+        var s = soon(r.e);
+        if (s) c.soon++; else c[r.k]++;
+        if (!scored(r) || (s && has[r.k])) return;
+        if (s && !(r.p <= (soonP[r.k] || 0))) { soonP[r.k] = r.p; c[r.k === "sale" ? "ss" : "gs"] = s; }
         if (r.k === "sale") c.sp = Math.max(c.sp || 0, r.p);
         else { c.gp = Math.max(c.gp || 0, r.p); if (r.why.k === "own") c.own = true; }
       });
@@ -603,8 +625,8 @@ h1 { white-space: nowrap; cursor: pointer; }
       var p = key.split("|");
       list.push({ key: key, chain: p[0], br: p[1], evs: evs, c: c, sc: sc });
     });
-    list.sort(function (a, b) { return b.sc - a.sc || b.evs.length - a.evs.length || a.key.localeCompare(b.key, "ko"); });
-    extra.sort(function (a, b) { return (b.cpn ? b.cpn.a : b.amt ? 0 : -1) - (a.cpn ? a.cpn.a : a.amt ? 0 : -1) ||(a.chain + a.br).localeCompare(b.chain + b.br, "ko"); });
+    list.sort(function (a, b) { return b.sc - a.sc || (a.c.ss || a.c.gs ? 1 : 0) - (b.c.ss || b.c.gs ? 1 : 0) || b.evs.length - a.evs.length || a.key.localeCompare(b.key, "ko"); });
+    extra.sort(function (a, b) { return (soon(a.cpn || a.r.e) ? 1 : 0) - (soon(b.cpn || b.r.e) ? 1 : 0) || (b.cpn ? b.cpn.a : b.amt ? 0 : -1) - (a.cpn ? a.cpn.a : a.amt ? 0 : -1) ||(a.chain + a.br).localeCompare(b.chain + b.br, "ko"); });
     list.extra = extra;
     return list;
   }
@@ -623,20 +645,20 @@ h1 { white-space: nowrap; cursor: pointer; }
         var c = x.cpn;
         return '<a class="rev" target="_blank" rel="noopener" href="' + esc(link(c.u)) + '"><span class="tg cpn">할인권</span>' +
           '<div class="rt"><b>' + esc(where) + ' · ' + esc(won(c.a)) + ' 할인</b><div class="sub">' + esc(c.t) + '</div>' +
-          '<div class="sub">' + esc(c.p || "기간 정보 없음") + ' · 신세계 앱 FIT</div>' +
+          '<div class="sub">' + soonTag(c) + esc(c.p || "기간 정보 없음") + ' · 신세계 앱 FIT</div>' +
           '<div class="w">' + (c.m ? '신백멤버스 전용 · ' : '') + '최소 결제금액은 앱에서 다운받아야 보여요</div></div></a>';
       }
       var e = x.r.e;
       return '<a class="rev" target="_blank" rel="noopener" href="' + esc(link(x.r.u)) + '">' + (x.amt ? '<span class="tg cpn">할인권</span>' : '<span class="tg gp">사은품</span>') +
         '<div class="rt"><b>' + esc(where) + '</b><div class="sub">' + esc(e.t) + '</div>' +
-        '<div class="sub">' + esc(e.p || "기간 정보 없음") + (e.card ? ' · ' + esc(e.card) : '') + '</div>' +
+        '<div class="sub">' + soonTag(e) + esc(e.p || "기간 정보 없음") + (e.card ? ' · ' + esc(e.card) : '') + '</div>' +
         (x.r.note ? '<div class="w">증정 기준: ' + esc(x.r.note) + '</div>' : '') + '</div></a>';
     }).join("") + '</div>';
     box.innerHTML = h;
   }
   var RULE = { both: "세일 최대 % + 사은 최대 %가 큰 순서 · 같으면 행사가 많은 순서",
     sale: "세일 최대 %가 큰 순서 · 같으면 세일이 많은 순서", gift: "사은 최대 %가 큰 순서 (브랜드 단독 사은 먼저) · 같으면 사은이 많은 순서" };
-  function pill(l, v, on) { return '<div class="pill ' + (v == null ? "none" : on ? "on" : "") + '"><b>' + (v == null ? "—" : v + "%") + '</b><span>' + l + '</span></div>'; }
+  function pill(l, v, on, s) { if (s) l += " " + md(s) + "~"; return '<div class="pill ' + (v == null ? "none" : s ? "plan" : on ? "on" : "") + '"><b>' + (v == null ? "—" : v + "%") + '</b><span>' + l + '</span></div>'; }
   function renderRank() {
     var bn0 = norm(R.b), bname = ALIAS[bn0] || R.b.trim();
     $("rchips").innerHTML = ["나이키", "아디다스", "뉴발란스"].map(function (b) {
@@ -651,13 +673,14 @@ h1 { white-space: nowrap; cursor: pointer; }
     $("rlist").innerHTML = list.slice(0, R.shown).map(function (r, i) {
       var c = r.c, cnt = [], isOpen = !!R.open[r.key];
       if (c.sale) cnt.push("세일 " + c.sale + "건"); if (c.gift) cnt.push("사은 " + c.gift + "건");
-      var big = R.m === "sale" ? pill("세일", c.sp, true) : R.m === "gift" ? pill("사은", c.gp, true) : pill("세일", c.sp, c.sp != null) + pill("사은", c.gp, c.gp != null);
+      if (c.soon) cnt.push("예정 " + c.soon + "건");
+      var big = R.m === "sale" ? pill("세일", c.sp, true, c.ss) : R.m === "gift" ? pill("사은", c.gp, true, c.gs) : pill("세일", c.sp, c.sp != null, c.ss) + pill("사은", c.gp, c.gp != null, c.gs);
       var h = '<div class="rrow' + (i < 3 && r.sc > 0 ? ' top' : '') + '"><button class="rh" data-rk="' + esc(r.key) + '" aria-expanded="' + isOpen + '">' +
         '<span class="rk">' + (i + 1) + '</span><div class="rname"><div class="where"><span class="dot ' + esc(r.chain) + '"></span><span class="chain">' + esc(r.chain) + '</span></div>' +
         '<div class="br">' + esc(r.br) + '</div><div class="cnt">' + cnt.join(" · ") + (isOpen ? '' : ' · 눌러서 보기') + '</div></div><div class="big">' + big + '</div></button>';
       if (isOpen) {
         h += '<div class="revs">' + r.evs.slice().sort(function (a, b) {
-          return (a.k === b.k ? 0 : a.k === "sale" ? -1 : 1) || (scored(b) ? 1 : 0) - (scored(a) ? 1 : 0) || (b.p || 0) - (a.p || 0); }).map(function (x) {
+          return (a.k === b.k ? 0 : a.k === "sale" ? -1 : 1) || (soon(a.e) ? 1 : 0) - (soon(b.e) ? 1 : 0) || (scored(b) ? 1 : 0) - (scored(a) ? 1 : 0) || (b.p || 0) - (a.p || 0); }).map(function (x) {
           var w = x.why.x ? "합산 사은 (제외 브랜드 목록에 " + bname + " 없음)" : x.why.k === "join" ? (x.k === "gift" ? "합산 사은 (" + bname + " 참여)" : bname + " 참여 행사 · 할인율은 전체 기준이라 순위에 안 넣음")
             : x.why.k === "line" ? x.why.n + " 행사 · 순위에 안 넣음" : x.why.k === "maybe" ? "스포츠 사은 · " + bname + " 포함될 수 있음" : "";
           if (x.pa) w = (w ? w + " · " : "") + "금액형 사은 · 가장 높은 구간 기준 약 " + x.p + "%";
@@ -665,7 +688,7 @@ h1 { white-space: nowrap; cursor: pointer; }
           var e = x.e;
           return '<a class="rev" target="_blank" rel="noopener" href="' + esc(link(x.u)) + '"><span class="tg ' + x.k + '">' + (x.k === "sale" ? "세일" : "사은") + '</span>' +
             '<div class="rt"><b>' + esc(e.t) + '</b>' + (e.k && x.k === "gift" && e.rate && !/%/.test(e.t) ? ' <span class="sub">' + esc(e.rate) + '</span>' : '') +
-            '<div class="sub">' + esc(e.p || "기간 정보 없음") + (e.card ? ' · ' + esc(e.card) : '') + '</div>' +
+            '<div class="sub">' + soonTag(e) + esc(e.p || "기간 정보 없음") + (e.card ? ' · ' + esc(e.card) : '') + '</div>' +
             (w ? '<div class="w">' + esc(w) + '</div>' : '') + '</div></a>';
         }).join("") + '</div>';
       }
@@ -696,7 +719,7 @@ h1 { white-space: nowrap; cursor: pointer; }
       '</span> ' + hl(branches(it)) + '</span></div>' +
       '<div class="side">' + (nw ? '<span class="tag new">NEW</span>' : '') + (gift ? '' : '<span class="tag ' + esc(it.kind) + '">' + esc(it.kind) + '</span>') + '</div>' +
       '<div class="t">' + hl(it.t) + '</div>' +
-      '<div class="sub">' + esc(it.p || "") + (gift && it.card ? (it.p ? ' · ' : '') + esc(it.card) : '') + '</div>' +
+      '<div class="sub">' + soonTag(it) + esc(it.p || "") + (gift && it.card ? (it.p ? ' · ' : '') + esc(it.card) : '') + '</div>' +
       (hits.length ? '<div class="hitb">참여 브랜드: ' + hits.map(hl).join(", ") + '</div>' : '') +
       (it.all ? '<div class="hitb">' + (allHit(it).length ? allHit(it).map(function (w) { return '<span class="hit">' + esc(w) + '</span>'; }).join(", ") + ' 포함 · ' : '') +
         '전관 행사 (대부분 브랜드 참여, 일부 제외될 수 있음)</div>' : '') +
@@ -785,7 +808,8 @@ h1 { white-space: nowrap; cursor: pointer; }
     if (tab === "rank") { renderRank(); return; }
     renderBar();
     var list = rows(tab);
-    $("count").innerHTML = filterText() + list.length + "건";
+    var ns = tab === "nike" ? 0 : list.filter(soon).length;
+    $("count").innerHTML = filterText() + list.length + "건" + (ns ? " (예정 " + ns + ")" : "");
     $("list").innerHTML = list.slice(0, shown).map(itemHTML).join("") ||
       '<div class="empty">' + (q ? "'" + esc(q) + "'에 맞는 소식이 없어요." : "조건에 맞는 소식이 없어요.") + '</div>';
     $("more").hidden = list.length <= shown;

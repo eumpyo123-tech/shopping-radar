@@ -117,6 +117,7 @@ main { padding-block: 0 48px; }
 .tag.src { flex-shrink: 0; background: var(--kakao-bg); color: var(--kakao-fg); }
 .tag.src.naver { background: var(--naver-bg); color: var(--naver-fg); }
 .tag.팝업 { background: var(--accent-soft); color: var(--accent); }
+.tag.soon { background: var(--chip); color: var(--fg); border: 1px dashed var(--muted); padding: 0 6px; margin-right: 4px; }
 .tag.new { background: none; color: var(--new); padding: 0; }
 .t { font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -272,6 +273,14 @@ h1 { white-space: nowrap; cursor: pointer; }
     return s.replace(re, '<span class="hit">$1</span>');
   }
   function isNew(it) { return tab === "nike" ? Date.now() - it.ts < DAY : it.new && Date.now() - it.new * 1000 < DAY; }
+  // 아직 시작 전인 행사(it.s = 시작일 "2027-01-02"): 시작일이 되면 저절로 표시가 없어짐
+  function soon(it) {
+    if (!it.s) return "";
+    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return it.s > d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) ? it.s : "";
+  }
+  function md(s) { return +s.slice(5, 7) + "/" + +s.slice(8, 10); }
+  function soonTag(it) { var s = soon(it); return s ? '<span class="tag soon">예정 · ' + md(s) + ' 시작</span>' : ''; }
   function hay(it) {
     return it._h || (it._h = norm([it.ch, it.t, it.b, it.chain, it.kind, it.rate, it.card,
       (it.pb || []).join(" "), (it.w || []).map(function (x) { return x.n; }).join(" ")].join(" ")));
@@ -416,7 +425,7 @@ h1 { white-space: nowrap; cursor: pointer; }
       else if (sp.length) why = "스포츠 사은 · " + sp.join(", ") + " 포함될 수 있음";
       if (why) out.push({ g: g, why: why + (gn.length ? " · 증정 기준: " + gn.join(" / ") : "") });
     });
-    out.sort(function (a, b) { return (a.g.all ? 1 : 0) - (b.g.all ? 1 : 0); });
+    out.sort(function (a, b) { return (soon(a.g) ? 1 : 0) - (soon(b.g) ? 1 : 0) || (a.g.all ? 1 : 0) - (b.g.all ? 1 : 0); });
     return { list: out, brands: brands, total: total, br: br, bw: bw, nq: nq };
   }
   function relatedHTML(it) {
@@ -431,7 +440,7 @@ h1 { white-space: nowrap; cursor: pointer; }
       return '<a class="rg" target="_blank" rel="noopener" href="' + esc(link(gb[0].u)) + '">' +
         '<div class="rate' + (/%/.test(g.rate) ? '' : ' text') + '">' + esc(g.rate) + '</div>' +
         '<div class="t">' + esc(g.t) + '</div>' +
-        '<div class="sub">' + esc(gb.map(function (y) { return y.n; }).join("·")) + (g.p ? ' · ' + esc(g.p) : '') + (g.card ? ' · ' + esc(g.card) : '') + '</div>' +
+        '<div class="sub">' + soonTag(g) + esc(gb.map(function (y) { return y.n; }).join("·")) + (g.p ? ' · ' + esc(g.p) : '') + (g.card ? ' · ' + esc(g.card) : '') + '</div>' +
         '<div class="hitb">' + esc(x.why) + '</div></a>';
     }).join("");
     if (r.total) h += '<div class="links">' +
@@ -464,7 +473,7 @@ h1 { white-space: nowrap; cursor: pointer; }
       '</span> ' + hl(branches(it)) + '</span></div>' +
       '<div class="side">' + (nw ? '<span class="tag new">NEW</span>' : '') + (gift ? '' : '<span class="tag ' + esc(it.kind) + '">' + esc(it.kind) + '</span>') + '</div>' +
       '<div class="t">' + hl(it.t) + '</div>' +
-      '<div class="sub">' + esc(it.p || "") + (gift && it.card ? (it.p ? ' · ' : '') + esc(it.card) : '') + '</div>' +
+      '<div class="sub">' + soonTag(it) + esc(it.p || "") + (gift && it.card ? (it.p ? ' · ' : '') + esc(it.card) : '') + '</div>' +
       (hits.length ? '<div class="hitb">참여 브랜드: ' + hits.map(hl).join(", ") + '</div>' : '') +
       (it.all ? '<div class="hitb">' + (allHit(it).length ? allHit(it).map(function (w) { return '<span class="hit">' + esc(w) + '</span>'; }).join(", ") + ' 포함 · ' : '') +
         '전관 행사 (대부분 브랜드 참여, 일부 제외될 수 있음)</div>' : '') +
@@ -553,7 +562,8 @@ h1 { white-space: nowrap; cursor: pointer; }
     
     renderBar();
     var list = rows(tab);
-    $("count").innerHTML = filterText() + list.length + "건";
+    var ns = tab === "nike" ? 0 : list.filter(soon).length;
+    $("count").innerHTML = filterText() + list.length + "건" + (ns ? " (예정 " + ns + ")" : "");
     $("list").innerHTML = list.slice(0, shown).map(itemHTML).join("") ||
       '<div class="empty">' + (q ? "'" + esc(q) + "'에 맞는 소식이 없어요." : "조건에 맞는 소식이 없어요.") + '</div>';
     $("more").hidden = list.length <= shown;
